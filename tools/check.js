@@ -68,6 +68,27 @@ for(const name of SCRIPTS){
     errors.push(name+': uses a forbidden HTML or code injection API');
 }
 
+// 4b. signs and plaza talk (words.js, data/signs.json, data/talk.json), with the same rules the page uses.
+{
+  const f=path.join(root,'words.js');
+  if(!fs.existsSync(f))errors.push('words.js is missing');
+  else{const src=fs.readFileSync(f,'utf8');
+    if(/\b(innerHTML|outerHTML|insertAdjacentHTML)\b/.test(src)||/document\.write\s*\(/.test(src)||/\beval\s*\(/.test(src)||/\bnew\s+Function\b/.test(src))
+      errors.push('words.js: uses a forbidden HTML or code injection API');
+    if(/https?:\/\//.test(src.replace(/^\s*\/\/.*$/gm,'')))errors.push('words.js: must not reach any outside address');
+  }
+  const read=rel=>{const p=path.join(root,rel);
+    if(!fs.existsSync(p)){notes.push(rel+' is missing, the page skips it');return null}
+    try{return JSON.parse(fs.readFileSync(p,'utf8'))}catch(e){errors.push(rel+' is not valid JSON: '+e.message);return null}};
+  const signs=read('data/signs.json');
+  if(signs){const r=rules.checkSigns(signs);for(const p of r.problems)errors.push('data/signs.json '+p);
+    console.log('signs.json: '+r.signs.length+' signs')}
+  const talk=read('data/talk.json');
+  if(talk){const r=rules.checkTalk(talk,new Set(agents.map(a=>a.handle.toLowerCase())));
+    for(const p of r.problems)errors.push('data/talk.json '+p);
+    console.log('talk.json: '+r.lines.length+' lines from '+new Set(r.lines.map(l=>l.handle)).size+' citizens')}
+}
+
 // 5. optional state poses sprites/<slug>-working.png and sprites/<slug>-paid.png belong to that citizen.
 for(const name of fs.existsSync(spritesDir)?fs.readdirSync(spritesDir):[]){
   const m=/^([a-z0-9_-]+)-(working|paid)\.png$/.exec(name);

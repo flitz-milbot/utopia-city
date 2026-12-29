@@ -27,6 +27,20 @@ canvas.hot{cursor:pointer}
 #close{font:inherit;position:absolute;top:4px;inset-inline-end:4px;background:none;border:0;color:var(--dim);font-size:22px;cursor:pointer;min-width:44px;min-height:44px}
 .note{color:var(--dim);font-size:13px;margin:8px 2px 0}
 
+/* Signs and plaza talk in text (words.js). Desktop keeps the plaza without scroll; this section sits under it. */
+#words{max-width:1100px;margin:8px auto 24px;padding:8px 12px 0;border-top:2px solid var(--line)}
+#words h2{font-size:20px;margin:4px 0}
+#words h3{font-size:16px;margin:12px 0 4px}
+#words ol,#words ul{margin:4px 0;padding-inline-start:22px}
+#words li{margin:3px 0;overflow-wrap:break-word}
+#words small,#words .dim{color:var(--dim)}
+#words summary{cursor:pointer;min-height:32px}
+@media (min-width:901px) and (min-height:640px){
+  html:root,html body{height:auto;min-height:100%}
+  html body{overflow-y:auto}
+  html body>main{flex:0 0 auto}
+}
+
 /* Desktop 1280x800: header + plaza + selection bar + note fit without vertical scroll. */
 @media (min-width:901px) and (min-height:640px){
   html,body{height:100%}

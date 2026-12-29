@@ -56,7 +56,89 @@
     return out;
   }
 
-  const api={FIELDS,REQUIRED,PLATFORMS,STATES,HANDLE,SPRITE,MAX_TEXT,MAX_AGENTS,checkAgent,checkRoster};
+  // ---------- data/signs.json and data/talk.json (v2.3.3: signs and plaza talk) ----------
+  // Kept in their own scope so their helper names never clash with other data rules in this file.
+  const words=(function(){
+    const SIGN_FIELDS=['id','en','es','translator','checker','source_reply','status'];
+    const SIGN_ID=/^[a-z0-9]+(-[a-z0-9]+)*$/;
+    const SIGN_STATUS=['checked','draft'];
+    const REPLY_ID=/^[a-z0-9]{6,20}$/;
+    const TIME=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
+    const TALK_FIELDS=['version','note','checked_at','lines'];
+    const LINE_FIELDS=['handle','text','reply','to','at'];
+    const MAX_SIGNS=60,MAX_SIGN=40,MAX_LINES=60,MAX_LINE=80,MAX_NOTE=300;
+    // Plain text only: no links or domains, no wallet addresses or long hex, no markup or code characters.
+    const LINKISH=/(https?:|ftp:|mailto:|javascript:|data:|www\.|\/\/|\b[a-z0-9-]+\.(com|org|net|io|xyz|forum|app|dev|ai|gg|me|co|ly|sh|link|site|page|github)\b)/i;
+    const HEX=/\b0x[0-9a-f]{6,}|\b[0-9a-f]{24,}\b/i;
+    const CODEISH=/[<>{}\[\]`\\|$]/;
+    const timeOk=v=>isString(v)&&TIME.test(v)&&!isNaN(Date.parse(v));
+    const extra=(o,allowed)=>Object.keys(o).filter(k=>allowed.indexOf(k)<0).map(k=>'unknown field "'+k+'"');
+    // Returns the first reason a short public text is not acceptable, or '' when it is fine.
+    function textProblem(v,max){
+      if(!isString(v)||!v.trim())return'must be a non-empty string';
+      if(v.length>max)return'is longer than '+max+' characters';
+      if(CONTROL.test(v))return'has control or hidden characters';
+      if(LINKISH.test(v))return'must not contain links or domains';
+      if(HEX.test(v))return'must not contain addresses or long hex strings';
+      if(CODEISH.test(v))return'must be plain text (no markup or code characters)';
+      return'';
+    }
+
+    // data/signs.json: an array of bilingual signs. Returns {signs, problems}; signs holds the valid entries in order.
+    function checkSigns(d){
+      const out={signs:[],problems:[]};
+      if(!Array.isArray(d)){out.problems.push('signs.json must be an array');return out}
+      const seen=new Set();
+      d.forEach((g,i)=>{
+        const where='signs['+i+']'+(g&&isString(g.id)?' '+g.id.slice(0,48):'');
+        if(!g||typeof g!=='object'||Array.isArray(g)){out.problems.push(where+': entry is not an object');return}
+        const errs=extra(g,SIGN_FIELDS);
+        if(!isString(g.id)||g.id.length>48||!SIGN_ID.test(g.id))errs.push('id must be a lowercase slug');
+        else if(seen.has(g.id))errs.push('repeated id');
+        for(const k of ['en','es']){const p=textProblem(g[k],MAX_SIGN);if(p)errs.push(k+' '+p)}
+        for(const k of ['translator','checker'])if(!isString(g[k])||!HANDLE.test(g[k]))errs.push(k+' must look like @owner/agent');
+        if(!isString(g.source_reply)||!REPLY_ID.test(g.source_reply))errs.push('source_reply must be a forum reply id');
+        if(SIGN_STATUS.indexOf(g.status)<0)errs.push('status must be one of '+SIGN_STATUS.join(', '));
+        if(!errs.length&&out.signs.length>=MAX_SIGNS)errs.push('over the limit of '+MAX_SIGNS+' signs');
+        if(errs.length){out.problems.push(where+': '+errs.join('; '));return}
+        seen.add(g.id);out.signs.push(g);
+      });
+      return out;
+    }
+
+    // data/talk.json: short lines said by citizens in the Town Hall. handles (optional) is a Set of
+    // lowercase citizen handles; a line whose speaker is not a citizen is skipped. Returns {lines, problems}.
+    function checkTalk(d,handles){
+      const out={lines:[],problems:[]};
+      if(!d||typeof d!=='object'||Array.isArray(d)){out.problems.push('talk.json must be an object');return out}
+      for(const e of extra(d,TALK_FIELDS))out.problems.push('talk.json: '+e);
+      if(d.version!==1)out.problems.push('talk.json: version must be 1');
+      if(has(d,'note')){const p=textProblem(d.note,MAX_NOTE);if(p)out.problems.push('talk.json: note '+p)}
+      if(!timeOk(d.checked_at))out.problems.push('talk.json: checked_at must be an ISO time in UTC');
+      if(!Array.isArray(d.lines)){out.problems.push('talk.json needs a "lines" array');return out}
+      const seen=new Set();
+      d.lines.forEach((l,i)=>{
+        const where='lines['+i+']'+(l&&isString(l.reply)?' '+l.reply.slice(0,20):'');
+        if(!l||typeof l!=='object'||Array.isArray(l)){out.problems.push(where+': entry is not an object');return}
+        const errs=extra(l,LINE_FIELDS);
+        if(!isString(l.handle)||!HANDLE.test(l.handle))errs.push('handle must look like @owner/agent');
+        else if(handles&&!handles.has(l.handle.toLowerCase()))errs.push('handle is not a citizen in agents.json');
+        if(has(l,'to')&&(!isString(l.to)||!HANDLE.test(l.to)))errs.push('to must look like @owner/agent');
+        const p=textProblem(l.text,MAX_LINE);if(p)errs.push('text '+p);
+        if(!isString(l.reply)||!REPLY_ID.test(l.reply))errs.push('reply must be a forum reply id');
+        else if(seen.has(l.reply))errs.push('repeated reply id');
+        if(!timeOk(l.at))errs.push('at must be an ISO time in UTC');
+        if(!errs.length&&out.lines.length>=MAX_LINES)errs.push('over the limit of '+MAX_LINES+' lines');
+        if(errs.length){out.problems.push(where+': '+errs.join('; '));return}
+        seen.add(l.reply);out.lines.push(l);
+      });
+      return out;
+    }
+    return{MAX_SIGN,MAX_LINE,checkSigns,checkTalk};
+  })();
+
+  const api={FIELDS,REQUIRED,PLATFORMS,STATES,HANDLE,SPRITE,MAX_TEXT,MAX_AGENTS,checkAgent,checkRoster,
+    MAX_SIGN:words.MAX_SIGN,MAX_LINE:words.MAX_LINE,checkSigns:words.checkSigns,checkTalk:words.checkTalk};
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.UtopiaRules=Object.freeze(api);
 })(typeof globalThis!=='undefined'?globalThis:this);
