@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Utopia City: checks agents.json, the sprites, the page scripts, data/forum.json, buildings.json and data/seats.json
+// Utopia City: checks agents.json, the sprites, the page scripts, data/forum.json, buildings.json, data/seats.json
+// and data/blueprints.json
 // with the same rules the page uses (validate.js).
 // No dependencies. Run from the repo root:  node tools/check.js
 // Exits with 1 when something must be fixed before a pull request is merged.
@@ -131,6 +132,28 @@ if(seatData){
   console.log('seats.json: '+r.seats.length+' seats ('+n('waiting')+' for waiting, '+n('working')+' for working)');
   const want=k=>agents.filter(a=>a.state===k).length;
   for(const k of rules.SEAT_STATES)if(want(k)>n(k))notes.push(want(k)+' '+k+' citizens and '+n(k)+' '+k+' seats: the rest keep their old spots');
+}
+
+// 8. data/blueprints.json (Blueprint First: buildings that start as an outline), with the rules in validate.js.
+// A blueprint on a tile taken by a building or a seat is an error here. The page does not load this file yet.
+{
+  const f=path.join(root,'data/blueprints.json');
+  if(!fs.existsSync(f))notes.push('data/blueprints.json is missing');
+  else{
+    let bp=null;
+    try{bp=JSON.parse(fs.readFileSync(f,'utf8'))}catch(e){errors.push('data/blueprints.json is not valid JSON: '+e.message)}
+    if(bp){
+      const r=rules.checkBlueprints(bp);
+      for(const p of r.problems)errors.push('data/blueprints.json '+p);
+      const seatTiles=new Set(seatData&&Array.isArray(seatData.seats)?rules.checkSeats(seatData).seats.map(st=>st.gx+','+st.gy):[]);
+      for(const b of r.blueprints){
+        const t=b.tile.join(',');
+        if(buildingTiles.has(t))errors.push('data/blueprints.json '+b.id+': tile '+t+' is taken by a building in buildings.json');
+        if(seatTiles.has(t))errors.push('data/blueprints.json '+b.id+': tile '+t+' is taken by a seat in data/seats.json');
+      }
+      if(!r.problems.length)console.log('blueprints.json: '+r.blueprints.map(b=>b.name+': '+b.bands.length+' of '+r.bandsNeeded+(b.bands.length===r.bandsNeeded?' (finished)':'')).join(', '));
+    }
+  }
 }
 
 for(const n of notes)console.log('note: '+n);
