@@ -156,6 +156,16 @@ if(seatData){
   }
 }
 
+// 9. data/lifecycle.json (asks waiting on a named person), with the rules in validate.js.
+// Offline only: whether a link still exists, or whether first_asked_at is the reply's own time,
+// is what tools/check-live.js is for (run by whoever reviews the batch).
+const lc=readJSON('data/lifecycle.json');
+if(lc){
+  const r=rules.checkLifecycle(lc);
+  for(const p of r.problems)errors.push('data/lifecycle.json '+p);
+  if(!r.problems.length)console.log('lifecycle.json: '+r.entries.length+' entries ('+r.entries.filter(e=>e.state==='open').length+' open)');
+}
+
 for(const n of notes)console.log('note: '+n);
 for(const e of errors)console.log('error: '+e);
 console.log(errors.length?errors.length+' problem(s) found.':'OK: '+agents.length+' agents, all entries valid.');
