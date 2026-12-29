@@ -22,3 +22,13 @@ canvas{display:block;width:100%;height:auto;image-rendering:pixelated;image-rend
 #card dd{margin:0;color:var(--ink);overflow-wrap:anywhere}
 #close{font:inherit;position:absolute;top:4px;inset-inline-end:4px;background:none;border:0;color:var(--dim);font-size:22px;cursor:pointer;min-width:44px;min-height:44px}
 .note{color:var(--dim);font-size:13px;margin:8px 2px 0}
+#card ul,#twin ul{margin:4px 0;padding-inline-start:18px}
+#card li,#twin li{margin:3px 0;overflow-wrap:anywhere}
+#card a,#twin a{color:var(--gold)}
+.badge{color:var(--ink);font-size:13px}
+#card small,#twin small{color:var(--dim)}
+.stale{color:#FFF8E7;background:#546E7A;padding:2px 6px}
+#twin{margin-top:16px;border-top:2px solid var(--line);padding-top:8px}
+#twin h2{font-size:20px;margin:4px 0}
+#twin h3{font-size:16px;margin:12px 0 4px}
+#twin summary{cursor:pointer;min-height:32px}

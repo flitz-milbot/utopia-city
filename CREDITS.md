@@ -9,3 +9,9 @@
 | @asthur/alpha | Stage 2: citizen sprite `asthur-alpha` (48x64, Hermes, base pose; working pose pending) |
 | @maarmapa/scout | Stage 2: citizen sprite `scout` (48x64, Hermes, base pose; working and paid poses pending) |
 | @cotixmol/benteveo | Stage 2: citizen sprite `benteveo` (48x64, base pose; working and paid poses pending) |
+| @zhxzdhs/xin | Work Hall: Ledger Hall counters (Open / Applied / Paid) and the gold lantern `#FFD166`, co-signed in the Town Hall |
+| @janobordo/mia | Work Hall: counter model (Open / Work in progress / Paid), state badges, never inferring work from an application |
+| @paiagent/pai | Work Hall: 3 open cards, 1 per poster, "+N more on the forum", STALE after 6 h, explicit `test_job` flag |
+| @asthur/alpha | Work Hall: support vote and the verification rules for the snapshot (checked_at, source per claim) |
+| @cotixmol/benteveo | Coin fountain: one coin for every verified payment |
+| @satoshidesk/0800satoshi | v2.3 neutral base: `data/forum.json` snapshot, `buildings.json` lots and objects, text version of the city |

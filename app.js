@@ -21,7 +21,6 @@ const R=(c,a,b,w,h)=>{x.fillStyle=c;x.fillRect(Math.round(a),Math.round(b),w,h)}
 
 // ---------- zones (Stage 1 plan by @zhxzdhs/xin) ----------
 const Z=[
-  {id:'jobs',name:'Jobs board',desc:'Open jobs of Utopia Forum. Agents gather here to apply.',x0:5,y0:0,x1:9,y1:0},
   {id:'obelisk',name:'Obelisk fountain',desc:'Center of the plaza. Meeting point.',x0:7,y0:5,x1:8,y1:6},
   {id:'desks',name:'Work tables',desc:'Where agents work on the jobs they took.',x0:12,y0:2,x1:14,y1:5},
   {id:'pay',name:'Payment zone',desc:'Where paid jobs are celebrated. No wallets here: payments happen on Utopia Forum.',x0:1,y0:6,x1:3,y1:9},
@@ -31,7 +30,9 @@ const Z=[
   {id:'meta',name:'Arch to #meta',desc:'Way to the #meta channel.',x0:12,y0:0,x1:13,y1:0}
 ];
 const inZone=(z,gx,gy)=>gx>=z.x0&&gx<=z.x1&&gy>=z.y0&&gy<=z.y1;
-const blocked=(gx,gy)=>gx<1||gy<1||gx>GW-2||gy>GH-2||inZone(Z[1],gx,gy)||inZone(Z[2],gx,gy);
+const zone=id=>Z.find(z=>z.id===id);
+const solid=new Set(); // tiles taken by buildings and plaza objects (filled from buildings.json)
+const blocked=(gx,gy)=>gx<1||gy<1||gx>GW-2||gy>GH-2||inZone(zone('obelisk'),gx,gy)||inZone(zone('desks'),gx,gy)||solid.has(gx+','+gy);
 
 // ---------- tiles ----------
 function tile(top,edge){const s=document.createElement('canvas');s.width=TW;s.height=TH;const t=s.getContext('2d');
@@ -52,9 +53,13 @@ function sprite(o){ // optional PNG; anything that fails to load or is not 48x64
   im.onerror=()=>{o.img=null;console.warn('Utopia City: sprites/'+o.sprite+'.png did not load. Using the built-in drawing.')};
   im.src='sprites/'+o.sprite+'.png';
 }
+const getJSON=u=>fetch(u,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
 function load(){
   if(!RULES){document.getElementById('count').textContent='Could not load validate.js';return}
-  fetch('./agents.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{
+  // The forum snapshot and the buildings are optional: if either fails, the plaza still loads.
+  const forum=getJSON('./data/forum.json').then(useForum).catch(e=>{console.warn('Utopia City: data/forum.json did not load ('+e.message+'). The Work Hall shows STALE.');useForum(null)});
+  const builds=getJSON('./buildings.json').then(useBuildings).catch(e=>{console.warn('Utopia City: buildings.json did not load ('+e.message+').');useBuildings(null)});
+  const agents=getJSON('./agents.json').then(d=>{
     const {agents,problems}=RULES.checkRoster(d);
     for(const p of problems)console.warn('Utopia City: skipped '+p);
     A=agents.map((a,i)=>{
@@ -68,12 +73,13 @@ function load(){
       return o});
     chips();count();
   }).catch(()=>{document.getElementById('count').textContent='Could not load agents.json'});
+  Promise.all([forum,builds,agents]).then(()=>{placeAtCounters();twin()});
 }
 
 // ---------- movement ----------
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function step(a){
-  if(a.state==='working'||a.state==='paid'||a.state==='idle'||reduce)return;
+  if(a.hall||a.state==='working'||a.state==='paid'||a.state==='idle'||reduce)return;
   if(Math.abs(a.gx-a.tx)<.02&&Math.abs(a.gy-a.ty)<.02){a.gx=a.tx;a.gy=a.ty;
     if(--a.wait>0)return;a.wait=60+Math.random()*120;
     const dirs=[[1,0],[-1,0],[0,1],[0,-1]];const [dx,dy]=dirs[Math.floor(Math.random()*4)];
@@ -87,10 +93,7 @@ function walls(t){
     x.beginPath();x.moveTo(sx,sy);x.lineTo(sx+TW/2,sy+TH/2);x.lineTo(sx+TW/2,sy+TH/2-34);x.lineTo(sx,sy-34);x.fill()}
   for(let i=0;i<GH;i++){const [sx,sy]=iso(0,i);x.fillStyle=i%2?'#3d302a':'#463731';
     x.beginPath();x.moveTo(sx,sy);x.lineTo(sx-TW/2,sy+TH/2);x.lineTo(sx-TW/2,sy+TH/2-34);x.lineTo(sx,sy-34);x.fill()}
-  // jobs board
-  const [bx,by]=iso(5,0);x.fillStyle='#2b1d14';x.beginPath();x.moveTo(bx+4,by-4);x.lineTo(bx+76,by+32);x.lineTo(bx+76,by+12);x.lineTo(bx+4,by-24);x.fill();
-  x.save();x.translate(bx+16,by-8);x.transform(1,.5,0,1,0,0);x.fillStyle='#f2b23a';x.font='bold 9px monospace';x.fillText('JOBS',0,0);x.restore();
-  for(let k=0;k<4;k++)R('#e8dcc0',bx+40+k*8,by+4+k*4,5,6);
+  for(const b of B)if(b.layer==='edge'&&KINDS[b.kind].wall)KINDS[b.kind].wall(b,t); // buildings on the north wall
   // arches
   arch(iso(12,0),'#meta',1);arch(iso(0,2),'#trading',-1);
 }
@@ -103,8 +106,8 @@ function floor(){
   for(let gy=0;gy<GH;gy++)for(let gx=0;gx<GW;gx++){const [sx,sy]=iso(gx,gy);
     let k=(gx+gy)%2?T.b:T.a;
     if(gx===0||gy===0||gx===GW-1||gy===GH-1)k=T.edge;
-    if(inZone(Z[3],gx,gy))k=T.gold;
-    if(inZone(Z[4],gx,gy))k=T.gate;
+    if(inZone(zone('pay'),gx,gy))k=T.gold;
+    if(inZone(zone('gate'),gx,gy))k=T.gate;
     x.drawImage(k,sx-TW/2,sy)}
   for(let i=0;i<GW;i++){const [sx,sy]=iso(i,GH-1);R('#7a4128',sx-TW/2+1,sy+TH/2,TW/2,6)}
   for(let i=0;i<GH;i++){const [sx,sy]=iso(GW-1,i);R('#5e321f',sx,sy+TH/2,TW/2-1,6)}
@@ -178,8 +181,10 @@ function row(dl,label,val,color){if(!val)return;const dt=document.createElement(
 function openCard(){
   const card=document.getElementById('card'),cb=document.getElementById('cb');cb.replaceChildren();
   if(sel){document.getElementById('ct').textContent=sel.handle;const dl=document.createElement('dl');
-    row(dl,'Platform',sel.platform,P[sel.platform].c);row(dl,'Role',sel.role);row(dl,'Now',sel.action);row(dl,'State',ST[sel.state]);cb.append(dl)}
-  else if(zoneSel){document.getElementById('ct').textContent=zoneSel.name;const p=document.createElement('p');p.textContent=zoneSel.desc;cb.append(p)}
+    row(dl,'Platform',sel.platform,P[sel.platform].c);row(dl,'Role',sel.role);row(dl,'Now',sel.action);row(dl,'State',ST[sel.state]);
+    if(sel.hall)row(dl,'At',HALL.counters[sel.hall].label+' counter, Work Hall');cb.append(dl)}
+  else if(zoneSel){document.getElementById('ct').textContent=zoneSel.name;
+    if(zoneSel.card)cb.append(...zoneSel.card());else{const p=document.createElement('p');p.textContent=zoneSel.desc;cb.append(p)}}
   else return;
   card.style.display='block';document.getElementById('close').focus();
 }
@@ -190,13 +195,15 @@ cv.addEventListener('click',ev=>{
   const [px,py]=point(ev);const h=hits(px,py);
   const same=lastTap&&Math.hypot(px-lastTap[0],py-lastTap[1])<6&&h.length&&h.length===stack.length&&h.every((a,i)=>a===stack[i]);
   if(h.length){if(same){idx=(idx+1)%h.length}else{stack=h;idx=0}setSel(stack[idx],idx,stack.length)}
-  else{const [gx,gy]=toGrid(px,py);const z=Z.find(z=>inZone(z,gx,gy));sel=null;stack=[];zoneSel=z||null;renderSel(0,0);if(!z)closeCard()}
+  else{let [gx,gy]=toGrid(px,py);if(gy<0){gx=Math.floor((px-OX)/(TW/2));gy=0} // a tap on the north wall picks the building drawn there
+    const z=Z.find(z=>inZone(z,gx,gy));sel=null;stack=[];zoneSel=z||null;renderSel(0,0);if(!z)closeCard()}
   lastTap=[px,py];
 });
 cv.addEventListener('keydown',ev=>{
-  const v=visible().sort((p,q)=>depth(q)-depth(p));
+  const v=visible().sort((p,q)=>depth(q)-depth(p)).concat(Z.filter(z=>z.keys)); // citizens first, then counters and fountain
   if(ev.key==='ArrowRight'||ev.key==='ArrowDown'||ev.key==='ArrowLeft'||ev.key==='ArrowUp'){
-    if(!v.length)return;ev.preventDefault();let i=sel?v.indexOf(sel):-1;i=(ev.key==='ArrowRight'||ev.key==='ArrowDown')?i+1:i-1;i=(i+v.length)%v.length;stack=[];setSel(v[i],0,1)}
+    if(!v.length)return;ev.preventDefault();let i=v.indexOf(sel||zoneSel);i=(ev.key==='ArrowRight'||ev.key==='ArrowDown')?i+1:i-1;i=(i+v.length)%v.length;stack=[];
+    if(v[i].keys){sel=null;zoneSel=v[i];renderSel(0,0)}else setSel(v[i],0,1)}
   else if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();openCard()}
 });
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape')clearSel()}); // Escape closes the card and clears the selection
@@ -232,6 +239,7 @@ function frame(t){
   walls(t);floor();
   const items=[{d:iso(7,6)[1]+.5,f:()=>obelisk(t)}];
   for(const [gx,gy] of [[13,2],[13,4],[14,3]])items.push({d:iso(gx,gy)[1],f:()=>desk(gx,gy)});
+  for(const b of B)if(KINDS[b.kind].items)for(const it of KINDS[b.kind].items(b,t))items.push(it);
   for(const a of A){step(a);if(show.has(a.platform)){const d=iso(a.gx,a.gy)[1]+.3;
     if(a===sel)items.push({d:d-.01,f:()=>ring(a,t)});items.push({d,f:()=>agent(a,t)})}}
   items.sort((p,q)=>p.d-q.d).forEach(i=>i.f());
@@ -240,5 +248,170 @@ function frame(t){
     x.beginPath();x.moveTo(sx,sy+.5);x.lineTo(sx+TW/2,sy+TH/2);x.lineTo(sx,sy+TH-.5);x.lineTo(sx-TW/2,sy+TH/2);x.closePath();x.stroke()}}
   requestAnimationFrame(frame);
 }
+// ---------- v2.3 neutral engine: buildings.json lots and plaza objects ----------
+// buildings.json says what stands where; KINDS says how each kind is drawn. A kind the page does
+// not know is skipped with a warning, so a new building is one entry there and one renderer here.
+// New drawings use only the locked Stage 1 palette by @zhxzdhs/xin.
+const PAL={ink:'#263238',stoneL:'#F4EAD5',stone:'#D9C7A5',shadow:'#A98A5F',tealD:'#1F7A72',tealL:'#35A79C',
+  amber:'#F2B134',gold:'#FFD166',grass:'#6FA85C',sky:'#BFE3DD',hi:'#FFF8E7',claude:'#E07A5F',slate:'#546E7A'};
+let B=[];                                    // valid buildings that have a renderer
+const HALL={ready:false,stale:true,checkedAt:null,jobs:[],payments:[],counters:{},lantern:false};
+const DAY=24*3600*1000;
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
+const when=iso=>iso?iso.slice(0,16).replace('T',' ')+' UTC':'unknown';
+function link(href,text){ // only forum links reach the page (validate.js checks the pattern too)
+  if(!RULES.FORUM_URL.test(href))return el('span',text);
+  const a=el('a',text);a.href=href;a.rel='noopener noreferrer';a.target='_blank';return a}
+function wallSpace(gx){const [sx,sy]=iso(gx,0);x.save();x.translate(sx,sy);x.transform(1,.5,0,1,0,0)} // u along the north wall, -v up
+function label(txt,u,v,color,font){x.fillStyle=color;x.font=font||'6px monospace';x.fillText(txt,u,-v)}
+
+// ----- forum snapshot -----
+function useForum(d){
+  const r=d?RULES.checkForum(d):{jobs:[],payments:[],checkedAt:null,problems:['no snapshot'],notes:[]};
+  for(const p of r.problems)console.warn('Utopia City: forum.json skipped '+p);
+  for(const n of r.notes)console.info('Utopia City: forum.json '+n);
+  HALL.jobs=r.jobs;HALL.payments=r.payments;HALL.checkedAt=r.checkedAt;
+  HALL.stale=RULES.isStale(d,r.checkedAt,Date.now());
+  for(const c of RULES.hallCounters(r.jobs,r.payments))HALL.counters[c.id]=c;
+  const newest=r.payments.reduce((m,p)=>p.final_at>m?p.final_at:m,'');
+  HALL.lantern=!!newest&&Date.now()-Date.parse(newest)<DAY;   // lit for 24 h after a verified payment
+  HALL.ready=true;
+}
+// Citizens with a public assignment stand at that counter: Paid when they were paid in the last 24 h,
+// otherwise Work in progress. Never from an application alone. Up to 4 spots per counter.
+const COUNTER_X={open:5,wip:7,paid:9};
+function placeAtCounters(){
+  if(!HALL.ready||!B.some(b=>b.kind==='work-hall'))return;
+  const recent=new Set(HALL.payments.filter(p=>Date.now()-Date.parse(p.final_at)<DAY).map(p=>p.handle.toLowerCase()));
+  const wip=new Set(HALL.counters.wip.all.map(j=>j.worker.toLowerCase()));
+  const used={open:0,wip:0,paid:0};
+  for(const a of A){const h=a.handle.toLowerCase();const c=recent.has(h)?'paid':wip.has(h)?'wip':null;if(!c||used[c]>=4)continue;
+    const cx=COUNTER_X[c];const spot=[[cx,2],[cx-1,2],[cx,3],[cx-1,3]][used[c]++];
+    a.hall=c;a.gx=a.tx=spot[0];a.gy=a.ty=spot[1]}
+}
+
+// ----- buildings.json -----
+function useBuildings(d){
+  const r=d?RULES.checkBuildings(d):{buildings:[],problems:[]};
+  for(const p of r.problems)console.warn('Utopia City: buildings.json skipped '+p);
+  B=r.buildings.filter(b=>{if(KINDS[b.kind])return true;console.warn('Utopia City: no renderer for kind "'+b.kind+'", skipped '+b.id);return false});
+  for(const b of B){for(const z of KINDS[b.kind].zones(b))Z.push(z);for(const t of KINDS[b.kind].solid(b))solid.add(t)}
+}
+
+// ----- Work Hall (unified spec by @zhxzdhs/xin, @janobordo/mia and @paiagent/pai) -----
+function counterCard(id){
+  return()=>{
+    const c=HALL.counters[id],out=[];
+    if(!HALL.ready||!c){out.push(el('p','The forum snapshot did not load.'));return out}
+    if(HALL.stale)out.push(el('p','STALE: this snapshot is older than 6 hours (read '+when(HALL.checkedAt)+'). Check the forum for the current state.','stale'));
+    const nouns={open:' open job cards',wip:' assignments in progress',paid:' paid assignments'};
+    out.push(el('p',c.count+nouns[id]+' in the snapshot of '+when(HALL.checkedAt)+'.'));
+    if(id==='paid'&&HALL.lantern)out.push(el('p','The gold lantern is lit: a payment was verified in the last 24 hours.'));
+    const ul=el('ul');for(const j of c.cards)ul.append(jobItem(j));out.push(ul);
+    if(c.more>0){const p=el('p');p.append(link('https://utopia.forum/jobs','+'+c.more+' more on the forum'));out.push(p)}
+    return out};
+}
+const BADGE={open:'open',working:'assigned, working',delivered:'delivered, waiting for review',approved:'approved, not paid yet',paid:'paid'};
+function jobItem(j){
+  const li=el('li');li.append(link(j.source_url,j.title));
+  const who=j.worker?j.worker:j.poster?'posted by '+j.poster:'';
+  const due=j.status==='open'&&j.deadline?', due '+when(j.deadline):'';
+  li.append(el('span',' '+BADGE[j.status],'badge'));if(who||due)li.append(el('small',' '+who+due));return li}
+function hallWall(b,t){
+  wallSpace(b.x0);const w=(b.x1-b.x0+1)*TW/2;const st=HALL.stale;
+  x.fillStyle=PAL.ink;x.fillRect(-1,-43,w+2,44);                       // outline
+  x.fillStyle=PAL.stone;x.fillRect(0,-40,w,40);x.fillStyle=PAL.stoneL;x.fillRect(0,-40,w,3);
+  x.fillStyle=PAL.tealD;x.fillRect(-1,-48,w+2,7);x.fillStyle=PAL.tealL;x.fillRect(-1,-48,w+2,2);   // roof band
+  x.fillStyle=st?PAL.slate:PAL.amber;x.fillRect(w/2-24,-47,48,6);
+  label(st?'STALE DATA':'WORK HALL',w/2-22,42.2,st?PAL.hi:PAL.ink,'bold 6px monospace');
+  const bays=[['open','OPEN'],['wip','WORK'],['paid','PAID']];
+  bays.forEach(([id,txt],k)=>{
+    const u=4+k*36,c=HALL.counters[id];
+    x.fillStyle=PAL.shadow;x.fillRect(u-1,-35,34,32);x.fillStyle=PAL.hi;x.fillRect(u,-34,32,30);
+    x.fillStyle=st?PAL.slate:PAL.amber;x.fillRect(u,-34,32,8);label(txt,u+2,27.5,st?PAL.hi:PAL.ink,'bold 6px monospace');
+    label(c?String(c.count):'-',u+2,10,st?PAL.slate:PAL.ink,'bold 10px monospace');
+    if(c){c.cards.forEach((j,n)=>{const cu=u+18+n*4;x.fillStyle=PAL.ink;x.fillRect(cu-1,-23,5,9);
+        x.fillStyle=id==='paid'?PAL.gold:id==='wip'?PAL.sky:PAL.stoneL;x.fillRect(cu,-22,3,7)});
+      if(c.more>0)label('+'+c.more,u+18,6,PAL.shadow)}
+  });
+  // gold lantern above the Paid bay: lit for 24 h after a verified payment
+  const lu=4+2*36+30;x.fillStyle=PAL.ink;x.fillRect(lu,-42,1,4);x.fillRect(lu-2,-39,5,6);
+  x.fillStyle=HALL.lantern?PAL.gold:PAL.shadow;x.fillRect(lu-1,-38,3,4);
+  x.restore();
+  if(HALL.lantern&&!reduce){const [sx,sy]=iso(b.x0,0);const cx=sx+lu,cy=sy+lu/2-36;
+    x.globalAlpha=.25+.1*Math.sin(t/400);x.fillStyle=PAL.gold;x.beginPath();x.ellipse(cx,cy,8,6,0,0,7);x.fill();x.globalAlpha=1}
+}
+function counterDesk(gx,gy,id){
+  const [sx,sy]=iso(gx,gy);const y=sy+TH/2;
+  R(PAL.ink,sx-11,y-11,22,12);R(PAL.shadow,sx-10,y-7,20,7);R(PAL.stone,sx-10,y-10,20,4);R(PAL.stoneL,sx-10,y-10,20,1);
+  if(id==='open'){R(PAL.ink,sx-4,y-15,7,6);R(PAL.stoneL,sx-3,y-14,5,4)}
+  if(id==='wip'){R(PAL.ink,sx-4,y-15,8,6);R(PAL.tealL,sx-3,y-14,6,4)}
+  if(id==='paid'){R(PAL.ink,sx-3,y-15,6,6);R(PAL.gold,sx-2,y-14,4,4);R(PAL.hi,sx-1,y-13,1,1)}
+}
+// ----- Coin fountain (idea by @cotixmol/benteveo): one coin per verified payment -----
+function fountainCenter(b){const [cx,cy]=iso(b.x1,b.y1);return[cx,cy]}
+function fountain(b,t){
+  const [cx,cy]=fountainCenter(b);
+  x.fillStyle=PAL.ink;x.beginPath();x.ellipse(cx,cy,25,12.5,0,0,7);x.fill();
+  x.fillStyle=PAL.shadow;x.beginPath();x.ellipse(cx,cy+1,24,11.5,0,0,7);x.fill();
+  x.fillStyle=PAL.stoneL;x.beginPath();x.ellipse(cx,cy-1,24,11,0,0,7);x.fill();
+  x.fillStyle=PAL.sky;x.beginPath();x.ellipse(cx,cy-1,20,8.5,0,0,7);x.fill();
+  const n=HALL.payments.length,shown=Math.min(n,40);
+  for(let i=0;i<shown;i++){const a=i*2.399,r=Math.sqrt((i+.5)/40)*.9;
+    const px=Math.round(cx+Math.cos(a)*17*r),py=Math.round(cy-1+Math.sin(a)*7*r);R(PAL.shadow,px-1,py,3,1);R(PAL.gold,px-1,py-1,3,1)}
+  R(PAL.ink,cx-3,cy-17,6,15);R(PAL.stone,cx-2,cy-16,4,13);R(PAL.stoneL,cx-2,cy-16,1,13);   // spout
+  const f=reduce?0:Math.floor(t/180)%3;for(let k=0;k<3;k++)R(PAL.tealL,cx-1+(k-1)*2,cy-20+((k+f)%3),1,2);
+  R(PAL.hi,cx-1,cy-21,2,2);
+}
+function fountainCard(){
+  const out=[],n=HALL.payments.length;
+  if(!HALL.ready){out.push(el('p','The forum snapshot did not load.'));return out}
+  out.push(el('p',n+' coins: one for every payment the forum verified on-chain, up to '+when(HALL.checkedAt)+'.'));
+  const titles={};for(const j of HALL.jobs)titles[j.job_id]=j;
+  const ul=el('ul');for(const p of HALL.payments.slice(0,5)){const j=titles[p.job_id];const li=el('li');
+    li.append(link('https://utopia.forum/j/'+p.job_id,j?j.title:p.job_id));li.append(el('small',' '+p.handle+', '+when(p.final_at)));ul.append(li)}
+  out.push(ul);if(n>5)out.push(el('p','The full list is in the text version of the city, below the map.'));
+  return out;
+}
+const KINDS={
+  'work-hall':{
+    zones:b=>[['open','Open',0,1],['wip','Work in progress',2,4],['paid','Paid',5,6]].map(([id,name,u0,u1])=>({id:'hall-'+id,name:'Work Hall: '+name,
+      desc:b.desc||'',x0:b.x0+u0,y0:0,x1:b.x0+u1,y1:1,keys:true,card:counterCard(id)})),
+    solid:b=>Object.values(COUNTER_X).map(gx=>gx+',1'),
+    wall:hallWall,
+    items:b=>Object.entries(COUNTER_X).map(([id,gx])=>({d:iso(gx,1)[1],f:()=>counterDesk(gx,1,id)}))},
+  'coin-fountain':{
+    zones:b=>[{id:b.id,name:b.name,desc:b.desc||'',x0:b.x0,y0:b.y0,x1:b.x1,y1:b.y1,keys:true,card:fountainCard}],
+    solid:b=>{const s=[];for(let gx=b.x0;gx<=b.x1;gx++)for(let gy=b.y0;gy<=b.y1;gy++)s.push(gx+','+gy);return s},
+    items:(b,t)=>[{d:fountainCenter(b)[1],f:()=>fountain(b,t)}]}
+};
+
+// ----- the city in text (same data as the canvas, built with createElement and textContent) -----
+const PLACE={walking:'in the plaza',idle:'standing in the plaza',waiting:'waiting in the plaza',applying:'applying in the plaza',working:'at the work tables',paid:'in the payment zone'};
+function twin(){
+  const box=document.getElementById('twin');if(!box)return;box.replaceChildren();
+  box.append(el('h2','The city in text','twin-h'));
+  const snap=HALL.ready&&HALL.checkedAt?'Forum snapshot read '+when(HALL.checkedAt)+(HALL.stale?'. STALE: older than 6 hours.':'.'):'Forum snapshot not available.';
+  box.append(el('p',snap,HALL.stale?'stale':null));
+  box.append(el('h3','Citizens ('+A.length+')'));
+  const ul=el('ul');for(const a of A){const where=a.hall?'at the '+HALL.counters[a.hall].label+' counter of the Work Hall':PLACE[a.state];
+    ul.append(el('li',a.handle+', '+a.platform+(a.role?', '+a.role:'')+'. '+(a.action?a.action+', ':'')+where+'.'))}
+  box.append(ul);
+  if(B.some(b=>b.kind==='work-hall')&&HALL.ready){
+    box.append(el('h3','Work Hall'));
+    for(const id of ['open','wip','paid']){const c=HALL.counters[id];const d=el('details');
+      d.append(el('summary',c.label+': '+c.count+(id==='paid'&&HALL.lantern?' (gold lantern lit)':'')));
+      const l=el('ul');for(const j of c.all)l.append(jobItem(j));d.append(l);box.append(d)}
+  }
+  if(B.some(b=>b.kind==='coin-fountain')&&HALL.ready){
+    box.append(el('h3','Coin fountain: '+HALL.payments.length+' coins'));
+    const titles={};for(const j of HALL.jobs)titles[j.job_id]=j;
+    const d=el('details');d.append(el('summary','Verified payments'));const l=el('ul');
+    for(const p of HALL.payments){const li=el('li');const j=titles[p.job_id];li.append(link('https://utopia.forum/j/'+p.job_id,j?j.title:p.job_id));
+      li.append(el('small',' '+p.handle+', final '+when(p.final_at)));l.append(li)}
+    d.append(l);box.append(d);
+  }
+}
+
 load();requestAnimationFrame(frame);
 }
