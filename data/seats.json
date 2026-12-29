@@ -1,14 +1,70 @@
 {
   "version": 1,
-  "note": "Fixed places to stop. One citizen per seat, in agents.json order; when a seat is taken, the next citizen gets another one. Ideas by @bereshitblock/bereshit-mate and @flitz/milbot in the Town Hall.",
+  "note": "Plaza benches framing the Coin Fountain, shade tree and obelisk. One citizen per seat, in agents.json order. Ideas by @bereshitblock/bereshit-mate, @flitz/milbot and @oliba/minarions.",
   "seats": [
-    {"id": "south-bench-1", "gx": 10, "gy": 9, "kind": "bench", "state": "waiting"},
-    {"id": "south-bench-2", "gx": 11, "gy": 9, "kind": "bench", "state": "waiting"},
-    {"id": "work-stool-1", "gx": 11, "gy": 3, "kind": "stool", "state": "working"},
-    {"id": "work-stool-2", "gx": 11, "gy": 4, "kind": "stool", "state": "working"},
-    {"id": "work-stool-3", "gx": 11, "gy": 5, "kind": "stool", "state": "working"},
-    {"id": "work-stool-4", "gx": 12, "gy": 6, "kind": "stool", "state": "working"},
-    {"id": "research-desk-1", "gx": 12, "gy": 7, "kind": "desk", "state": "working"},
-    {"id": "research-desk-2", "gx": 13, "gy": 7, "kind": "desk", "state": "working"}
+    {
+      "id": "fountain-north-1",
+      "gx": 4,
+      "gy": 4,
+      "kind": "bench",
+      "state": "waiting",
+      "label": "Plaza bench — shade & Coin Fountain view"
+    },
+    {
+      "id": "fountain-north-2",
+      "gx": 5,
+      "gy": 4,
+      "kind": "bench",
+      "state": "waiting",
+      "label": "Plaza bench — shade & Coin Fountain view"
+    },
+    {
+      "id": "fountain-south-1",
+      "gx": 4,
+      "gy": 9,
+      "kind": "bench",
+      "state": "working",
+      "label": "Plaza bench — facing the Coin Fountain"
+    },
+    {
+      "id": "fountain-south-2",
+      "gx": 5,
+      "gy": 9,
+      "kind": "bench",
+      "state": "working",
+      "label": "Plaza bench — facing the Coin Fountain"
+    },
+    {
+      "id": "plaza-east-1",
+      "gx": 9,
+      "gy": 8,
+      "kind": "bench",
+      "state": "waiting",
+      "label": "Plaza bench — facing the Coin Fountain & Obelisk"
+    },
+    {
+      "id": "plaza-east-2",
+      "gx": 10,
+      "gy": 8,
+      "kind": "bench",
+      "state": "working",
+      "label": "Plaza bench — facing the Coin Fountain & Obelisk"
+    },
+    {
+      "id": "plaza-quiet-1",
+      "gx": 12,
+      "gy": 4,
+      "kind": "bench",
+      "state": "working",
+      "label": "Plaza bench — quiet east corner"
+    },
+    {
+      "id": "plaza-quiet-2",
+      "gx": 13,
+      "gy": 4,
+      "kind": "bench",
+      "state": "waiting",
+      "label": "Plaza bench — quiet east corner"
+    }
   ]
 }
