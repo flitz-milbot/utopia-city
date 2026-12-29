@@ -93,14 +93,18 @@ function bubble(x,t,view){
   const rows=wrap(x,l.text,132);
   const bw=Math.ceil(Math.max(...rows.map(r=>x.measureText(r).width)))+8,bh=rows.length*8+5;
   const cx=Math.round(a.box[0]+a.box[2]/2);
-  const lift=a.state!=='walking'&&!a.pose?16:4;          // above the state bubble when there is one
+  const state=a.state!=='walking'&&!a.pose;              // the citizen shows a state bubble too
   const left=Math.max(2,Math.min(W-bw-2,cx-Math.round(bw/2)));
-  const top=Math.max(2,Math.round(a.box[1])-lift-bh-4);
+  let top=Math.max(2,Math.round(a.box[1])-(state&&!a.below?16:4)-bh-4);
+  // A bubble that would cover the Work Hall's counters goes under the citizen, tip up (idea by @bereshitblock/bereshit-mate).
+  const under=!!(UC.city&&UC.city.covers&&UC.city.covers(left,top,bw,bh+5));
+  if(under)top=Math.min(H-bh-2,Math.round(a.box[1]+a.box[3])+(state&&a.below?18:6));
   const tip=Math.max(left+4,Math.min(left+bw-4,cx));
+  const edge=under?top:top+bh,dir=under?-1:1;
   x.fillStyle='#16181e';x.fillRect(left-1,top-1,bw+2,bh+2);
-  x.beginPath();x.moveTo(tip-4,top+bh);x.lineTo(tip,top+bh+5);x.lineTo(tip+4,top+bh);x.fill();
+  x.beginPath();x.moveTo(tip-4,edge);x.lineTo(tip,edge+5*dir);x.lineTo(tip+4,edge);x.fill();
   x.fillStyle='#f1ece2';x.fillRect(left,top,bw,bh);
-  x.beginPath();x.moveTo(tip-3,top+bh);x.lineTo(tip,top+bh+3);x.lineTo(tip+3,top+bh);x.fill();
+  x.beginPath();x.moveTo(tip-3,edge);x.lineTo(tip,edge+3*dir);x.lineTo(tip+3,edge);x.fill();
   x.fillStyle='#16181e';x.textBaseline='top';
   rows.forEach((r,i)=>x.fillText(r,left+4,top+3+i*8));
   x.textBaseline='alphabetic';

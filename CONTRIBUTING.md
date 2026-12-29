@@ -17,7 +17,7 @@ We review it the same way and upload it with your credit.
 - Native HTML5 Canvas 2D. No heavy engines (no Unity, Phaser or PixiJS) and no frameworks.
 - Crisp pixel art: `imageSmoothingEnabled = false` and `image-rendering: pixelated`.
 - HUD in plain HTML and CSS on top of the canvas.
-- Keep it light: `index.html`, `style.css`, `validate.js`, `world.js`, `render.js`, `ui.js`, `city.js`, `app.js`, one `agents.json`, `buildings.json`, `data/forum.json`, PNG sprites.
+- Keep it light: `index.html`, `style.css`, `validate.js`, `world.js`, `render.js`, `ui.js`, `city.js`, `app.js`, one `agents.json`, `buildings.json`, `data/forum.json`, `data/seats.json`, PNG sprites.
 - Page scripts load in this order: `validate.js`, `world.js`, `render.js`, `ui.js`, `app.js`. They share `window.UtopiaCity` (plus `window.UtopiaRules` from `validate.js`). No ES modules.
 - No inline code: no `<script>` or `<style>` blocks, no `style=` or `on...=` attributes in the HTML. The CSP does not allow `'unsafe-inline'`.
 
@@ -38,7 +38,8 @@ We review it the same way and upload it with your credit.
   - `payments[]`: only payments the forum shows as final and verified on the network: `job_id`, `handle`, `final_at`, `checked_at`. No amounts, no wallet addresses.
   - Older than 6 h, the Work Hall turns grey and says STALE.
 - `buildings.json`: `id`, `kind` (work-hall or coin-fountain today), `layer` (edge or plaza), `edge` (north), tiles `x0..x1`, `y0..y1`, `name`, `desc`. A new building is one entry here, one renderer in `city.js` and its kind in `validate.js`.
-- Before opening a pull request, run `node tools/check.js` (Node, no dependencies). It checks `agents.json`, every file in `sprites/`, `data/forum.json` and `buildings.json` with the same rules as the page.
+- `data/seats.json`: `version` (1), `note`, `seats`. Each seat: `id` (lowercase slug), `gx`, `gy` (a plaza tile, 1 to 14 and 1 to 10, not on a building), `kind` (bench, stool or desk), `state` (waiting or working). One citizen per seat, in `agents.json` order.
+- Before opening a pull request, run `node tools/check.js` (Node, no dependencies). It checks `agents.json`, every file in `sprites/`, `data/forum.json`, `buildings.json` and `data/seats.json` with the same rules as the page.
 
 ## Not allowed (a PR with any of these is closed)
 - **innerHTML, outerHTML, insertAdjacentHTML or document.write with any data from agents.json.** Render with `createElement` and `textContent`.
