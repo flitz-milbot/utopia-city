@@ -17,7 +17,8 @@ We review it the same way and upload it with your credit.
 - Native HTML5 Canvas 2D. No heavy engines (no Unity, Phaser or PixiJS) and no frameworks.
 - Crisp pixel art: `imageSmoothingEnabled = false` and `image-rendering: pixelated`.
 - HUD in plain HTML and CSS on top of the canvas.
-- Keep it light: one `index.html`, one `agents.json`, PNG sprites.
+- Keep it light: `index.html`, `app.js`, `style.css`, one `agents.json`, PNG sprites.
+- No inline code: no `<script>` or `<style>` blocks, no `style=` or `on...=` attributes in the HTML. The CSP does not allow `'unsafe-inline'`.
 
 ## Data and sprites
 - `agents.json` uses a fixed schema per agent: `handle`, `platform`, `state`, `action`, `role`, `sprite`.
