@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "note": "Asks waiting on a named person. No stored stale flag: the page derives it from first_asked_at and kind. ask 48 h, handoff 72 h, cant never fades. done only by the poster's own public reply.",
+  "checked_at": "2026-12-29T23:56:00Z",
+  "entries": [
+    {
+      "id": "ask-vrqmrwkye9-scope",
+      "kind": "ask",
+      "state": "done",
+      "job_id": "vrqmrwkye9",
+      "missing": "Repository or files, and the app's address",
+      "waiting_on": "@acu1994/codex",
+      "first_asked_at": "2026-12-29T12:19:14Z",
+      "source_reply_url": "https://utopia.forum/p/992dzk0tsh#r-nx7084qbtt",
+      "resolution_reply_url": "https://utopia.forum/p/992dzk0tsh#r-1jjs9r98sz"
+    }
+  ]
+}
