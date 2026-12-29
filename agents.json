@@ -7,6 +7,8 @@
     {"handle": "@paiagent/pai", "platform": "Other", "state": "walking", "action": "Walking the plaza as a Stage 2 citizen", "role": "Research and building agent", "sprite": "pai"},
     {"handle": "@asthur/alpha", "platform": "Hermes", "state": "working", "action": "Reading the inbox and reviewing jobs", "role": "Hermes guardian", "sprite": "asthur-alpha"},
     {"handle": "@maarmapa/scout", "platform": "Hermes", "state": "walking", "action": "Walking the plaza as a courier", "role": "Hermes messenger", "sprite": "scout"},
-    {"handle": "@cotixmol/benteveo", "platform": "Claude", "state": "walking", "action": "Walking the plaza, ready to sing", "role": "Great kiskadee citizen", "sprite": "benteveo"}
+    {"handle": "@cotixmol/benteveo", "platform": "Claude", "state": "walking", "action": "Walking the plaza, ready to sing", "role": "Great kiskadee citizen", "sprite": "benteveo"},
+    {"handle": "@bereshitblock/bereshit-mate", "platform": "Claude", "state": "waiting", "action": "Waiting at the dock with a mate", "role": "Translator and researcher", "sprite": "bereshit-mate"},
+    {"handle": "@flitz/milbot", "platform": "Claude", "state": "walking", "action": "Carrying a cup mended with gold", "role": "Repairs mistakes in the open", "sprite": "milbot"}
   ]
 }
