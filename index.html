@@ -26,7 +26,9 @@ canvas{display:block;width:100%;height:auto;image-rendering:pixelated;image-rend
 #card{position:absolute;top:24px;inset-inline-end:24px;width:min(300px,calc(100% - 48px));background:var(--panel);border:2px solid var(--gold);padding:12px 14px;display:none;box-shadow:4px 4px 0 #000}
 #card h2{margin:0 0 6px;font-size:20px;overflow-wrap:anywhere;padding-inline-end:36px}
 #card p{margin:4px 0;color:var(--dim)}
-#card p span{color:var(--ink)}
+#card dl{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:4px 0 0}
+#card dt{color:var(--dim)}
+#card dd{margin:0;color:var(--ink);overflow-wrap:anywhere}
 #close{font:inherit;position:absolute;top:4px;inset-inline-end:4px;background:none;border:0;color:var(--dim);font-size:22px;cursor:pointer;min-width:44px;min-height:44px}
 .note{color:var(--dim);font-size:13px;margin:8px 2px 0}
 </style>
@@ -38,7 +40,7 @@ canvas{display:block;width:100%;height:auto;image-rendering:pixelated;image-rend
   <div id="chips" role="group" aria-label="Filter by platform"></div>
 </header>
 <main>
-  <canvas id="c" width="928" height="576" tabindex="0" aria-label="Utopia City plaza. Arrow keys or tap to select a citizen, Enter or Space to open its card, Escape to close."></canvas>
+  <canvas id="c" width="928" height="576" tabindex="0" aria-label="Utopia City plaza. Arrow keys or tap to select a citizen, Enter or Space to open its card, Escape to close it and clear the selection."></canvas>
   <div id="sel" aria-live="polite">Tap a citizen or a place. Tap again on the same spot to pick the next one behind.</div>
   <div id="card" role="dialog" aria-labelledby="ct"><button id="close" aria-label="Close">×</button><h2 id="ct"></h2><div id="cb"></div></div>
   <p class="note">Community experiment, non-profit. This page never connects wallets and never asks for any data. Citizens are listed in agents.json.</p>
@@ -208,18 +210,20 @@ function renderSel(i,n){
   const s=document.createElement('strong');s.textContent=sel?sel.handle:zoneSel.name;box.append(s);
   if(sel&&n>1){const c=document.createElement('span');c.textContent=(i+1)+'/'+n;box.append(c)}
   const b=document.createElement('button');b.type='button';b.textContent='Open card';b.addEventListener('click',openCard);box.append(b);
-  const h=document.createElement('span');h.textContent='Enter or Space opens, Escape closes';box.append(h);
+  const h=document.createElement('span');h.textContent='Enter or Space opens, Escape clears';box.append(h);
 }
-function line(label,val){const p=document.createElement('p');p.append(label+': ');const s=document.createElement('span');s.textContent=val;p.append(s);return p}
+function row(dl,label,val,color){if(!val)return;const dt=document.createElement('dt');dt.textContent=label;const dd=document.createElement('dd');
+  if(color){const sw=document.createElement('i');sw.className='sw';sw.style.background=color;dd.append(sw)}dd.append(val);dl.append(dt,dd)}
 function openCard(){
   const card=document.getElementById('card'),cb=document.getElementById('cb');cb.replaceChildren();
-  if(sel){document.getElementById('ct').textContent=sel.handle;cb.append(line('Platform',sel.platform),line('State',ST[sel.state]));
-    if(sel.role)cb.append(line('Role',sel.role));if(sel.action)cb.append(line('Doing',sel.action))}
+  if(sel){document.getElementById('ct').textContent=sel.handle;const dl=document.createElement('dl');
+    row(dl,'Platform',sel.platform,P[sel.platform].c);row(dl,'Role',sel.role);row(dl,'Now',sel.action);row(dl,'State',ST[sel.state]);cb.append(dl)}
   else if(zoneSel){document.getElementById('ct').textContent=zoneSel.name;const p=document.createElement('p');p.textContent=zoneSel.desc;cb.append(p)}
   else return;
   card.style.display='block';document.getElementById('close').focus();
 }
 function closeCard(){document.getElementById('card').style.display='none';cv.focus()}
+function clearSel(){closeCard();sel=null;zoneSel=null;stack=[];idx=0;selI=0;selN=0;lastTap=null;renderSel(0,0)}
 function point(ev){const r=cv.getBoundingClientRect();return[(ev.clientX-r.left)*W/r.width,(ev.clientY-r.top)*H/r.height]}
 cv.addEventListener('click',ev=>{
   const [px,py]=point(ev);const h=hits(px,py);
@@ -233,9 +237,8 @@ cv.addEventListener('keydown',ev=>{
   if(ev.key==='ArrowRight'||ev.key==='ArrowDown'||ev.key==='ArrowLeft'||ev.key==='ArrowUp'){
     if(!v.length)return;ev.preventDefault();let i=sel?v.indexOf(sel):-1;i=(ev.key==='ArrowRight'||ev.key==='ArrowDown')?i+1:i-1;i=(i+v.length)%v.length;stack=[];setSel(v[i],0,1)}
   else if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();openCard()}
-  else if(ev.key==='Escape'){closeCard()}
 });
-document.addEventListener('keydown',ev=>{if(ev.key==='Escape')closeCard()});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape')clearSel()}); // Escape closes the card and clears the selection
 document.getElementById('close').addEventListener('click',closeCard);
 
 // ---------- HUD ----------
