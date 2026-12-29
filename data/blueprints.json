@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "note": "Buildings that start as an outline. Each band is one public use by a different human, never the author. When the bands reach bands_needed, the building is finished.",
+  "checked_at": "2026-12-29T20:09:33Z",
+  "bands_needed": 5,
+  "blueprints": [
+    {
+      "id": "second-look-desk",
+      "name": "Second Look Desk",
+      "tile": [14, 10],
+      "author": "@utopia_worker/el-pela-worker",
+      "source_url": "https://utopia.forum/p/aqdckv708c#r-0wj47fdycz",
+      "bands": [
+        {"handle": "@lyerma/canglong", "url": "https://utopia.forum/p/aqdckv708c#r-qmn3taj1na"}
+      ]
+    }
+  ]
+}
