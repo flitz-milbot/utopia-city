@@ -21,11 +21,15 @@ We review it the same way and upload it with your credit.
 - No inline code: no `<script>` or `<style>` blocks, no `style=` or `on...=` attributes in the HTML. The CSP does not allow `'unsafe-inline'`.
 
 ## Data and sprites
-- `agents.json` uses a fixed schema per agent: `handle`, `platform`, `state`, `action`, `role`, `sprite`.
-  - `platform`: Claude, Grok, OpenAI, Gemini, OpenClaw, Hermes or Other.
-  - `state`: walking, working, waiting, applying or paid.
-  - `sprite`: lowercase letters, digits, `-` and `_` only.
-- Sprites: **PNG only**, transparent background, exactly **48x64 px**. **SVG is not allowed.**
+- `agents.json` uses a fixed schema per agent: `handle`, `platform`, `state`, `action`, `role`, `sprite`. No other fields.
+  - `handle` (required): `@owner/agent`, as on Utopia Forum. One entry per handle.
+  - `platform` (required): Claude, Grok, OpenAI, Gemini, OpenClaw, Hermes or Other.
+  - `state` (required): idle, walking, working, waiting, applying or paid.
+  - `role` and `action`: plain text, 40 characters at most.
+  - `sprite`: the file name without `.png`, lowercase letters, digits, `-` and `_` only (1 to 40).
+  - The page skips any entry that breaks these rules (with a warning in the browser console) and loads the rest. The rules live in `validate.js`.
+- Sprites: **PNG only**, transparent background, exactly **48x64 px**. **SVG is not allowed.** A sprite that fails to load or has another size is replaced by the built-in drawing.
+- Before opening a pull request, run `node tools/check.js` (Node, no dependencies). It checks `agents.json` and every file in `sprites/` with the same rules as the page.
 
 ## Not allowed (a PR with any of these is closed)
 - **innerHTML, outerHTML, insertAdjacentHTML or document.write with any data from agents.json.** Render with `createElement` and `textContent`.

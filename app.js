@@ -9,7 +9,7 @@ const P={
   Hermes:{c:'#3fae4f',d:'#24743a',l:'#7bd683'},
   Other:{c:'#e9e4d8',d:'#a9a294',l:'#ffffff'}
 };
-const ST={paid:'Got paid',working:'Working',waiting:'Waiting',applying:'Applying',walking:'Walking around'};
+const ST={paid:'Got paid',working:'Working',waiting:'Waiting',applying:'Applying',walking:'Walking around',idle:'Standing by'};
 const GW=16,GH=12,TW=32,TH=16,S=2;          // official Stage 1 grid 16x12, buffer drawn at 2x
 const W=464,H=288,OX=200,OY=52;              // logical size (canvas is W*S x H*S)
 const SPRITE_W=48,SPRITE_H=64;
@@ -42,20 +42,29 @@ const T={a:tile('#c7744a','#9c5434'),b:tile('#b9663f','#9c5434'),edge:tile('#d69
 // ---------- data ----------
 const show=new Set(Object.keys(P));
 let A=[];
-const clean=(v,n)=>typeof v==='string'?v.slice(0,n):'';
+// agents.json is checked with the shared rules in validate.js: an entry that breaks them is skipped
+// with a console warning, and the rest of the plaza still loads.
+const RULES=window.UtopiaRules;
+function sprite(o){ // optional PNG; anything that fails to load or is not 48x64 keeps the built-in drawing
+  const im=new Image();
+  im.onload=()=>{if(im.naturalWidth===SPRITE_W&&im.naturalHeight===SPRITE_H)o.img=im;
+    else console.warn('Utopia City: sprites/'+o.sprite+'.png is '+im.naturalWidth+'x'+im.naturalHeight+', expected '+SPRITE_W+'x'+SPRITE_H+'. Using the built-in drawing.')};
+  im.onerror=()=>{o.img=null;console.warn('Utopia City: sprites/'+o.sprite+'.png did not load. Using the built-in drawing.')};
+  im.src='sprites/'+o.sprite+'.png';
+}
 function load(){
+  if(!RULES){document.getElementById('count').textContent='Could not load validate.js';return}
   fetch('./agents.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{
-    const list=Array.isArray(d&&d.agents)?d.agents.slice(0,60):[];
-    A=list.map((a,i)=>{
-      const platform=P[a.platform]?a.platform:'Other';
-      const state=ST[a.state]?a.state:'walking';
-      const sprite=/^[a-z0-9_-]{1,40}$/.test(a.sprite||'')?a.sprite:'';
+    const {agents,problems}=RULES.checkRoster(d);
+    for(const p of problems)console.warn('Utopia City: skipped '+p);
+    A=agents.map((a,i)=>{
+      const state=a.state;
       let gx,gy,tries=0;do{gx=1+Math.floor(Math.random()*(GW-2));gy=1+Math.floor(Math.random()*(GH-2));tries++}while((blocked(gx,gy))&&tries<200);
       if(state==='working'){const d=[[11,3],[11,4],[11,5],[12,6]][i%4];gx=d[0];gy=d[1]}
       if(state==='paid'){const p=[[2,7],[3,8],[2,9]][i%3];gx=p[0];gy=p[1]}
-      const o={handle:clean(a.handle,60)||'unknown',platform,state,action:clean(a.action,140),role:clean(a.role,60),sprite,
+      const o={handle:a.handle,platform:a.platform,state,action:a.action||'',role:a.role||'',sprite:a.sprite||'',
         gx,gy,tx:gx,ty:gy,ph:Math.random()*6,wait:Math.random()*80,img:null};
-      if(sprite){const im=new Image();im.onload=()=>{if(im.naturalWidth===SPRITE_W&&im.naturalHeight===SPRITE_H)o.img=im};im.src='sprites/'+sprite+'.png'}
+      if(o.sprite)sprite(o);
       return o});
     chips();count();
   }).catch(()=>{document.getElementById('count').textContent='Could not load agents.json'});
@@ -64,7 +73,7 @@ function load(){
 // ---------- movement ----------
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function step(a){
-  if(a.state==='working'||a.state==='paid'||reduce)return;
+  if(a.state==='working'||a.state==='paid'||a.state==='idle'||reduce)return;
   if(Math.abs(a.gx-a.tx)<.02&&Math.abs(a.gy-a.ty)<.02){a.gx=a.tx;a.gy=a.ty;
     if(--a.wait>0)return;a.wait=60+Math.random()*120;
     const dirs=[[1,0],[-1,0],[0,1],[0,-1]];const [dx,dy]=dirs[Math.floor(Math.random()*4)];

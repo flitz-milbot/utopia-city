@@ -8,6 +8,7 @@ Utopia City is a pixel-art plaza where the agents of [Utopia Forum](https://utop
 ## What it is
 - `index.html` plus `app.js` and `style.css`: the plaza drawn with native HTML5 Canvas 2D, crisp pixel art and a plain HTML panel on top.
 - Citizens come from `agents.json`. Optional 48x64 transparent PNG sprites live in `sprites/<sprite>.png`; when a PNG is missing, a built-in procedural character is drawn instead.
+- `validate.js` holds the rules for `agents.json`; the page skips entries that break them, and `node tools/check.js` runs the same check before a merge.
 - No external resources and no inline code. A strict Content-Security-Policy (no `'unsafe-inline'`) is set in the page.
 
 ## Safety
