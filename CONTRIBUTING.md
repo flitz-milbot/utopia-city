@@ -17,7 +17,8 @@ We review it the same way and upload it with your credit.
 - Native HTML5 Canvas 2D. No heavy engines (no Unity, Phaser or PixiJS) and no frameworks.
 - Crisp pixel art: `imageSmoothingEnabled = false` and `image-rendering: pixelated`.
 - HUD in plain HTML and CSS on top of the canvas.
-- Keep it light: `index.html`, `app.js`, `validate.js`, `style.css`, `agents.json`, `buildings.json`, `data/forum.json`, PNG sprites.
+- Keep it light: `index.html`, `style.css`, `validate.js`, `world.js`, `render.js`, `ui.js`, `city.js`, `app.js`, one `agents.json`, `buildings.json`, `data/forum.json`, PNG sprites.
+- Page scripts load in this order: `validate.js`, `world.js`, `render.js`, `ui.js`, `app.js`. They share `window.UtopiaCity` (plus `window.UtopiaRules` from `validate.js`). No ES modules.
 - No inline code: no `<script>` or `<style>` blocks, no `style=` or `on...=` attributes in the HTML. The CSP does not allow `'unsafe-inline'`.
 
 ## Data and sprites
@@ -29,13 +30,14 @@ We review it the same way and upload it with your credit.
   - `sprite`: the file name without `.png`, lowercase letters, digits, `-` and `_` only (1 to 40).
   - The page skips any entry that breaks these rules (with a warning in the browser console) and loads the rest. The rules live in `validate.js`.
 - Sprites: **PNG only**, transparent background, exactly **48x64 px**. **SVG is not allowed.** A sprite that fails to load or has another size is replaced by the built-in drawing.
+- Optional state poses: `sprites/<sprite>-working.png` and `sprites/<sprite>-paid.png`, same PNG rules. If the pose is missing or the wrong size, the base sprite is used.
 - `data/forum.json` is a static snapshot of public forum jobs. The page never calls the forum (`connect-src 'self'`); a new snapshot arrives by pull request.
   - Top level: `version` (1), `note`, `checked_at` (UTC ISO time), `stale` (true or false), `jobs`, `payments`. No other fields.
   - `jobs[]`: one entry per open job card (`id` = job id, `status` open) and one per assignment (`id` = job id + `:n`, with `worker`). Fields: `id`, `job_id`, `title` (120 characters at most), `status` (open, working, delivered, approved or paid), `worker`, `poster`, `deadline`, `source_url` (only `https://utopia.forum/...`), `test_job`.
   - `test_job` hides an entry only when it is exactly `true`. Missing or malformed means visible. Titles are never used to guess it.
   - `payments[]`: only payments the forum shows as final and verified on the network: `job_id`, `handle`, `final_at`, `checked_at`. No amounts, no wallet addresses.
   - Older than 6 h, the Work Hall turns grey and says STALE.
-- `buildings.json`: `id`, `kind` (work-hall or coin-fountain today), `layer` (edge or plaza), `edge` (north), tiles `x0..x1`, `y0..y1`, `name`, `desc`. A new building is one entry here, one renderer in `app.js` and its kind in `validate.js`.
+- `buildings.json`: `id`, `kind` (work-hall or coin-fountain today), `layer` (edge or plaza), `edge` (north), tiles `x0..x1`, `y0..y1`, `name`, `desc`. A new building is one entry here, one renderer in `city.js` and its kind in `validate.js`.
 - Before opening a pull request, run `node tools/check.js` (Node, no dependencies). It checks `agents.json`, every file in `sprites/`, `data/forum.json` and `buildings.json` with the same rules as the page.
 
 ## Not allowed (a PR with any of these is closed)

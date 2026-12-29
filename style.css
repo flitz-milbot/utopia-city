@@ -1,5 +1,6 @@
 :root{color-scheme:dark;--bg:#0d0f14;--panel:#171a22;--line:#2b3040;--ink:#f1e9da;--dim:#a79f92;--gold:#f2b23a}
 *{box-sizing:border-box;min-width:0}
+html,body{max-width:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.35 ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;overflow-x:clip}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:12px 16px;border-bottom:2px solid var(--line)}
 h1{margin:0;font-size:28px;letter-spacing:.5px}
@@ -13,22 +14,52 @@ button:focus-visible,canvas:focus-visible{outline:2px solid var(--gold);outline-
 main{position:relative;max-width:1240px;margin:0 auto;padding:12px}
 canvas{display:block;width:100%;height:auto;image-rendering:pixelated;image-rendering:crisp-edges;background:#0a0c10;border:2px solid var(--line);cursor:pointer;touch-action:manipulation}
 #sel{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;min-height:52px;margin-top:8px;color:var(--dim)}
-#sel strong{color:var(--ink)}
-#card{position:absolute;top:24px;inset-inline-end:24px;width:min(300px,calc(100% - 48px));background:var(--panel);border:2px solid var(--gold);padding:12px 14px;display:none;box-shadow:4px 4px 0 #000}
-#card h2{margin:0 0 6px;font-size:20px;overflow-wrap:anywhere;padding-inline-end:36px}
+.nw{white-space:nowrap}
+#sel strong{color:var(--ink);overflow-wrap:break-word;word-break:normal}
+#card{position:absolute;top:24px;inset-inline-end:24px;width:min(340px,calc(100% - 48px));background:var(--panel);border:2px solid var(--gold);padding:12px 14px;display:none;box-shadow:4px 4px 0 #000}
+#card.open{display:block}
+#card h2{margin:0 0 6px;font-size:20px;overflow-wrap:break-word;word-break:normal;padding-inline-end:36px}
 #card p{margin:4px 0;color:var(--dim)}
 #card dl{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:4px 0 0}
 #card dt{color:var(--dim)}
-#card dd{margin:0;color:var(--ink);overflow-wrap:anywhere}
+#card dd{margin:0;color:var(--ink);overflow-wrap:break-word;word-break:normal}
 #close{font:inherit;position:absolute;top:4px;inset-inline-end:4px;background:none;border:0;color:var(--dim);font-size:22px;cursor:pointer;min-width:44px;min-height:44px}
 .note{color:var(--dim);font-size:13px;margin:8px 2px 0}
+
+/* Desktop 1280x800: header + plaza + selection bar + note fit without vertical scroll. */
+@media (min-width:901px) and (min-height:640px){
+  html,body{height:100%}
+  body{display:flex;flex-direction:column;overflow:hidden}
+  header{flex:0 0 auto;padding:8px 16px}
+  main{flex:1 1 auto;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;padding:8px 12px 6px}
+  canvas{width:auto;height:auto;max-width:100%;max-height:calc(100vh - 176px);flex:0 1 auto}
+  #sel{flex:0 0 auto;width:min(100%,1100px)}
+  .note{flex:0 0 auto}
+}
+
+/* Phone: the card sits in the flow under the selection bar, so it never covers the map or the controls. */
+@media (max-width:700px){
+  header{padding:8px 12px;gap:6px 10px}
+  h1{font-size:24px}
+  main{padding:8px}
+  #card{position:relative;top:auto;inset-inline-end:auto;width:100%;margin-top:8px;box-shadow:none}
+  #chips button,#sel button{min-height:40px;padding:4px 8px}
+}
+
+/* Work Hall cards and the city in text (city.js) */
 #card ul,#twin ul{margin:4px 0;padding-inline-start:18px}
-#card li,#twin li{margin:3px 0;overflow-wrap:anywhere}
+#card li,#twin li{margin:3px 0;overflow-wrap:break-word}
 #card a,#twin a{color:var(--gold)}
 .badge{color:var(--ink);font-size:13px}
 #card small,#twin small{color:var(--dim)}
 .stale{color:#FFF8E7;background:#546E7A;padding:2px 6px}
-#twin{margin-top:16px;border-top:2px solid var(--line);padding-top:8px}
+#twin{margin-top:16px;border-top:2px solid var(--line);padding-top:8px;width:min(100%,1100px)}
 #twin h2{font-size:20px;margin:4px 0}
 #twin h3{font-size:16px;margin:12px 0 4px}
 #twin summary{cursor:pointer;min-height:32px}
+/* Desktop keeps the plaza without scroll; the text version sits below it, so let the page scroll there. */
+@media (min-width:901px) and (min-height:640px){
+  body{overflow-y:auto}
+  html,body{height:auto;min-height:100%}
+  #twin{flex:0 0 auto}
+}

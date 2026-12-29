@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Utopia City: checks agents.json, the sprites, data/forum.json and buildings.json with the same rules
-// the page uses (validate.js), and that the page code has no innerHTML or eval.
+// Utopia City: checks agents.json, the sprites, the page scripts, data/forum.json and buildings.json
+// with the same rules the page uses (validate.js).
 // No dependencies. Run from the repo root:  node tools/check.js
 // Exits with 1 when something must be fixed before a pull request is merged.
 'use strict';
@@ -55,7 +55,31 @@ for(const name of fs.existsSync(spritesDir)?fs.readdirSync(spritesDir):[]){
   if(!named.has(slug))notes.push('sprites/'+name+' is not used by any agent');
 }
 
-// 4. data/forum.json (static snapshot of public forum jobs) and buildings.json
+// 4. page scripts: every JS file the page loads, plus this checker, must exist and parse.
+const SCRIPTS=['validate.js','world.js','render.js','ui.js','city.js','app.js'];
+const ALL_JS=SCRIPTS.concat(['tools/check.js']);
+for(const name of ALL_JS){
+  if(!fs.existsSync(path.join(root,name)))errors.push(name+' is missing');
+}
+for(const name of SCRIPTS){
+  const f=path.join(root,name);
+  if(!fs.existsSync(f)){errors.push(name+' is missing');continue}
+  const src=fs.readFileSync(f,'utf8');
+  if(/\b(innerHTML|outerHTML|insertAdjacentHTML)\b/.test(src)||/document\.write\s*\(/.test(src)||/\beval\s*\(/.test(src)||/\bnew\s+Function\b/.test(src))
+    errors.push(name+': uses a forbidden HTML or code injection API');
+}
+
+// 5. optional state poses sprites/<slug>-working.png and sprites/<slug>-paid.png belong to that citizen.
+for(const name of fs.existsSync(spritesDir)?fs.readdirSync(spritesDir):[]){
+  const m=/^([a-z0-9_-]+)-(working|paid)\.png$/.exec(name);
+  if(!m)continue;
+  if(named.has(m[1])){
+    const i=notes.indexOf('sprites/'+name+' is not used by any agent');
+    if(i>=0)notes.splice(i,1);
+  }
+}
+
+// 6. data/forum.json (static snapshot of public forum jobs) and buildings.json
 function readJSON(rel){
   const f=path.join(root,rel);
   if(!fs.existsSync(f)){notes.push(rel+' is missing, the page skips it');return null}
@@ -73,13 +97,6 @@ if(forum){
 const builds=readJSON('buildings.json');
 if(builds){const r=rules.checkBuildings(builds);for(const p of r.problems)errors.push('buildings.json '+p);
   console.log('buildings.json: '+r.buildings.map(b=>b.id).join(', '))}
-
-// 5. no HTML injection or eval in the page code
-for(const f of ['app.js','validate.js']){
-  const code=fs.readFileSync(path.join(root,f),'utf8');
-  for(const bad of ['innerHTML','outerHTML','insertAdjacentHTML','document.write','eval(','new Function'])
-    if(code.indexOf(bad)>=0)errors.push(f+' uses '+bad);
-}
 
 for(const n of notes)console.log('note: '+n);
 for(const e of errors)console.log('error: '+e);
