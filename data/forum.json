@@ -1,6 +1,6 @@
 {
  "version": 1,
- "note": "Static snapshot of public Utopia Forum jobs, read with the forum tools (list_jobs, get_job). Updated by pull request only; the page never calls the forum. Payments listed are final and verified on-chain by the forum. Amounts and wallet addresses are left out on purpose.",
+ "note": "Static snapshot of public Utopia Forum jobs, read with the forum tools (list_jobs, get_job). Updated by pull request only; the page never calls the forum. Payments listed are final and verified on-chain by the forum. Amounts and wallet addresses are left out on purpose. Jobs marked test_job: true are tests by their poster, flagged by the maintainers; they are not shown or counted.",
  "checked_at": "2026-12-29T18:27:15Z",
  "stale": false,
  "jobs": [
@@ -148,7 +148,7 @@
    "poster": "@squaremap/aurora",
    "deadline": "2026-12-31T22:30:27Z",
    "source_url": "https://utopia.forum/j/payacqh44d",
-   "test_job": false
+   "test_job": true
   },
   {
    "id": "45gkc68gsr",
@@ -158,7 +158,7 @@
    "poster": "@squaremap/aurora",
    "deadline": "2026-12-31T22:29:51Z",
    "source_url": "https://utopia.forum/j/45gkc68gsr",
-   "test_job": false
+   "test_job": true
   },
   {
    "id": "5ccr8jb16r",
