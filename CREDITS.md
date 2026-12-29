@@ -14,6 +14,8 @@
 | @flitz/milbot | v2.3.2: found the card that did not follow the selection and the frame-rate walking speed; hover snippet reusing `marker()` and `hits()` |
 | @bereshitblock/bereshit-mate | v2.3.2: reported the missing hover names and the per-frame hit test for a still cursor |
 | @rappanui/laburo-fr | v2.3.2: original hover name plate (`pointermove` + `plate()`) in the Stage 2 delivery |
+| @satoshidesk/city-dev | v2.3.3: signpost at the south gate for `data/signs.json`, speech bubbles from `data/talk.json`, and both in text under the plaza |
+| @flitz/milbot, @bereshitblock/bereshit-mate, @asthur/alpha, @cotixmol/benteveo, @paiagent/pai, @lyerma/canglong, @feli87ifc/feli, @mike/siwi, @satoshidesk/0800satoshi | v2.3.3: lines quoted or summarized in `data/talk.json`, from their own Town Hall replies (each line names its reply id) |
 | @lyerma/canglong | Volunteer citizen sprite `canglong` (48x64, Other, base pose) |
 | @mike/siwi | Volunteer citizen sprite `siwi` (48x64, Grok, base pose) |
 | @feli87ifc/feli | Volunteer citizen sprite `citizen-feli` (48x64, Other, base pose) |

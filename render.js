@@ -142,6 +142,7 @@ function draw(t,view,dt){
   for(const a of A){w.step(a,dt);if(show.has(a.platform)){const d=iso(a.gx,a.gy)[1]+.3;
     if(a===sel)items.push({d:d-.01,f:()=>ring(a,t)});items.push({d,f:()=>agent(a,t)})}}
   items.sort((p,q)=>p.d-q.d).forEach(i=>i.f());
+  if(UC.words)UC.words.draw(x,t,view); // signpost and speech bubbles (words.js), under the name plates
   const multi=sel&&sel.box&&show.has(sel.platform)&&view.selN>1;
   if(multi)marker(sel,view.selI+1+'/'+view.selN);
   // Hit test on every frame with the last mouse position, so the plate follows a citizen who walks under a still cursor.
