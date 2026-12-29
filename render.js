@@ -65,12 +65,12 @@ function obelisk(t){
   const [ax]=iso(7,5),[,ay]=iso(7,6);const sx=ax+0,y=ay+TH;
   for(let i=0;i<3;i++){const ww=48-i*10;R('#4b4f58',sx-ww/2,y-4-i*6,ww,6);R('#6b707b',sx-ww/2,y-5-i*6,ww,2)}
   R('#7a6a4a',sx-6,y-64,12,46);R('#9a8660',sx-6,y-64,4,46);
-  const g=Math.floor(t/120)%2;for(let k=0;k<6;k++)R(g&&k%2?'#ffd56a':'#f2b23a',sx-3,y-58+k*7,6,2);
+  const g=w.reduce?0:Math.floor(t/120)%2;for(let k=0;k<6;k++)R(g&&k%2?'#ffd56a':'#f2b23a',sx-3,y-58+k*7,6,2);
   R('#ffe7a0',sx-3,y-70,6,6);R('#f2b23a',sx-1,y-73,2,3);
-  x.globalAlpha=.18+.08*Math.sin(t/300);x.fillStyle='#ffcf5a';x.beginPath();x.ellipse(sx,y-38,26,40,0,0,7);x.fill();x.globalAlpha=1;
+  x.globalAlpha=w.reduce?.2:.18+.08*Math.sin(t/300);x.fillStyle='#ffcf5a';x.beginPath();x.ellipse(sx,y-38,26,40,0,0,7);x.fill();x.globalAlpha=1;
 }
 function bubble(sx,top,kind,t){
-  const y=top-14+Math.round(Math.sin(t/250));
+  const y=top-14+(w.reduce?0:Math.round(Math.sin(t/250)));
   if(kind==='paid'){R('#7a5212',sx-6,y,13,11);R('#f2b23a',sx-5,y+1,11,9);R('#fff3c4',sx-3,y+5,2,2);R('#fff3c4',sx-1,y+6,2,2);R('#fff3c4',sx+1,y+4,2,2);R('#fff3c4',sx+3,y+2,2,2)}
   else if(kind==='waiting'){R('#1a1a1a',sx-7,y,15,10);R('#f1ece2',sx-6,y+1,13,8);for(let k=0;k<3;k++)R('#555',sx-4+k*4,y+4,2,2)}
   else if(kind==='applying'){R('#1a1a1a',sx-7,y,15,11);R('#2b2f38',sx-6,y+1,13,9);R('#e9e4d8',sx-1,y+2,2,7);R('#e9e4d8',sx-4,y+5,8,2)}
@@ -107,25 +107,43 @@ function ring(a,t){ // flat isometric ring at the citizen's feet, under the spri
   x.strokeStyle='#f2b23a';x.lineWidth=1;x.beginPath();x.ellipse(sx,sy-1,11+pulse,5+pulse/2,0,0,7);x.stroke();
   x.globalAlpha=.25;x.fillStyle='#f2b23a';x.beginPath();x.ellipse(sx,sy-1,10+pulse,4+pulse/2,0,0,7);x.fill();x.globalAlpha=1;
 }
+// Label box centered over the citizen, kept inside the canvas so a long handle near an edge is never cut.
+function labelBox(a,ww){
+  const cx=Math.round(a.box[0]+a.box[2]/2);
+  const left=Math.max(2,Math.min(W-ww-2,cx-Math.round(ww/2)));
+  const top=Math.max(2,Math.round(a.box[1])-28);
+  return[left,top];
+}
 function marker(a,label){ // "1/2" over the citizen when several share the spot
   x.font='bold 8px monospace';const ww=Math.ceil(x.measureText(label).width)+6;
-  const cx=Math.round(a.box[0]+a.box[2]/2),top=Math.round(a.box[1])-28;
-  R('#16181e',cx-ww/2-1,top-1,ww+2,12);R('#f2b23a',cx-ww/2,top,ww,10);
-  x.fillStyle='#16181e';x.textBaseline='top';x.fillText(label,cx-ww/2+3,top+1);x.textBaseline='alphabetic';
+  const [left,top]=labelBox(a,ww);
+  R('#16181e',left-1,top-1,ww+2,12);R('#f2b23a',left,top,ww,10);
+  x.fillStyle='#16181e';x.textBaseline='top';x.fillText(label,left+3,top+1);x.textBaseline='alphabetic';
+}
+function plate(a){ // name plate for the citizen under the mouse (idea by @rappanui/laburo-fr, placement by @flitz/milbot)
+  x.font='bold 8px monospace';const ww=Math.ceil(x.measureText(a.handle).width)+6;
+  const [left,top]=labelBox(a,ww);
+  R('#f2b23a',left-1,top-1,ww+2,12);R('#16181e',left,top,ww,10);
+  x.fillStyle='#f1e9da';x.textBaseline='top';x.fillText(a.handle,left+3,top+1);x.textBaseline='alphabetic';
 }
 
-// view: {sel, selI, selN, zoneSel}
-function draw(t,view){
+// view: {sel, selI, selN, zoneSel, hoverAt}. hoverAt() returns the citizen under the mouse, tested on this frame's boxes.
+// dt: elapsed time in 60 Hz frames, passed on to world.step().
+function draw(t,view,dt){
   const A=w.agents,show=w.show,sel=view.sel,zoneSel=view.zoneSel;
   x.setTransform(S,0,0,S,0,0);x.imageSmoothingEnabled=false;
   x.fillStyle='#0a0c10';x.fillRect(0,0,W,H);
   walls();floor();
   const items=[{d:iso(7,6)[1]+.5,f:()=>obelisk(t)}];
   for(const [gx,gy] of [[13,2],[13,4],[14,3]])items.push({d:iso(gx,gy)[1],f:()=>desk(gx,gy)});
-  for(const a of A){w.step(a);if(show.has(a.platform)){const d=iso(a.gx,a.gy)[1]+.3;
+  for(const a of A){w.step(a,dt);if(show.has(a.platform)){const d=iso(a.gx,a.gy)[1]+.3;
     if(a===sel)items.push({d:d-.01,f:()=>ring(a,t)});items.push({d,f:()=>agent(a,t)})}}
   items.sort((p,q)=>p.d-q.d).forEach(i=>i.f());
-  if(sel&&sel.box&&show.has(sel.platform)&&view.selN>1)marker(sel,view.selI+1+'/'+view.selN);
+  const multi=sel&&sel.box&&show.has(sel.platform)&&view.selN>1;
+  if(multi)marker(sel,view.selI+1+'/'+view.selN);
+  // Hit test on every frame with the last mouse position, so the plate follows a citizen who walks under a still cursor.
+  const hov=view.hoverAt?view.hoverAt():null;
+  if(hov&&!(hov===sel&&multi))plate(hov);
   if(zoneSel){x.strokeStyle='#f2b23a';x.lineWidth=1;for(let gx=zoneSel.x0;gx<=zoneSel.x1;gx++)for(let gy=zoneSel.y0;gy<=zoneSel.y1;gy++){const [sx,sy]=iso(gx,gy);
     x.beginPath();x.moveTo(sx,sy+.5);x.lineTo(sx+TW/2,sy+TH/2);x.lineTo(sx,sy+TH-.5);x.lineTo(sx-TW/2,sy+TH/2);x.closePath();x.stroke()}}
 }

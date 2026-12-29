@@ -8,6 +8,7 @@ const {P,ST,Z,inZone,toGrid}=w;
 
 let cv=null;
 let sel=null,stack=[],idx=0,lastTap=null,zoneSel=null,selI=0,selN=0;
+let mouse=null,hot=false; // last mouse position on the canvas (logical px), null for touch or when the pointer left
 
 const el=id=>document.getElementById(id);
 const cardOpen=()=>el('card').classList.contains('open');
@@ -20,7 +21,8 @@ function handleText(parent,handle){
   parent.append(handle.slice(0,i+1),document.createElement('wbr'),tail);
 }
 
-function setSel(a,i,n){sel=a;zoneSel=null;selI=i;selN=n;renderSel(i,n)}
+// A new selection also refills the card if it is open, without moving the focus (it stays on the canvas for the arrow keys).
+function setSel(a,i,n){sel=a;zoneSel=null;selI=i;selN=n;renderSel(i,n);if(cardOpen())fillCard()}
 function renderSel(i,n){
   const box=el('sel');box.replaceChildren();
   if(!sel&&!zoneSel){box.textContent='Tap a citizen or a place. Tap again on the same spot to pick the next one behind.';return}
@@ -33,14 +35,19 @@ function renderSel(i,n){
 }
 function row(dl,label,val,color){if(!val)return;const dt=document.createElement('dt');dt.textContent=label;const dd=document.createElement('dd');
   if(color){const sw=document.createElement('i');sw.className='sw';sw.style.background=color;dd.append(sw)}dd.append(val);dl.append(dt,dd)}
-function openCard(){
-  const card=el('card'),cb=el('cb');cb.replaceChildren();
-  const title=el('ct');title.replaceChildren();
+// Fills the card with the current citizen or place. Returns false when nothing is selected. Never touches the focus.
+function fillCard(){
+  const cb=el('cb'),title=el('ct');
+  if(!sel&&!zoneSel)return false;
+  cb.replaceChildren();title.replaceChildren();
   if(sel){handleText(title,sel.handle);const dl=document.createElement('dl');
     row(dl,'Platform',sel.platform,P[sel.platform].c);row(dl,'Role',sel.role);row(dl,'Now',sel.action);row(dl,'State',ST[sel.state]);cb.append(dl)}
-  else if(zoneSel){title.textContent=zoneSel.name;const p=document.createElement('p');p.textContent=zoneSel.desc;cb.append(p)}
-  else return;
-  card.classList.add('open');el('close').focus();
+  else{title.textContent=zoneSel.name;const p=document.createElement('p');p.textContent=zoneSel.desc;cb.append(p)}
+  return true;
+}
+function openCard(){
+  if(!fillCard())return;
+  el('card').classList.add('open');el('close').focus();
 }
 function closeCard(){el('card').classList.remove('open');cv.focus()}
 function clearSel(){closeCard();sel=null;zoneSel=null;stack=[];idx=0;selI=0;selN=0;lastTap=null;renderSel(0,0)}
@@ -53,8 +60,19 @@ function onCanvasClick(ev){
   const [px,py]=point(ev);const h=hits(px,py);
   const same=lastTap&&Math.hypot(px-lastTap[0],py-lastTap[1])<6&&h.length&&h.length===stack.length&&h.every((a,i)=>a===stack[i]);
   if(h.length){if(same){idx=(idx+1)%h.length}else{stack=h;idx=0}setSel(stack[idx],idx,stack.length)}
-  else{const [gx,gy]=toGrid(px,py);const z=Z.find(z=>inZone(z,gx,gy));sel=null;stack=[];zoneSel=z||null;renderSel(0,0);if(!z)closeCard()}
+  else{const [gx,gy]=toGrid(px,py);const z=Z.find(z=>inZone(z,gx,gy));sel=null;stack=[];zoneSel=z||null;renderSel(0,0);if(!z)closeCard();else if(cardOpen())fillCard()}
   lastTap=[px,py];
+}
+// Mouse hover: only the position is stored here. render.draw() asks hoverAt() once per frame, after the citizens are drawn,
+// so the hit test uses this frame's boxes and the plate follows citizens who walk under a still cursor.
+function onPointerMove(ev){mouse=ev.pointerType==='touch'?null:point(ev)}
+function onPointerLeave(){mouse=null}
+function hoverAt(){
+  let h=null;
+  if(mouse){h=hits(mouse[0],mouse[1])[0]||null}
+  const over=!!h||(mouse&&(()=>{const [gx,gy]=toGrid(mouse[0],mouse[1]);return Z.some(z=>inZone(z,gx,gy))})());
+  if(over!==hot){hot=over;cv.classList.toggle('hot',hot)} // pointer cursor only over something that can be selected
+  return h;
 }
 function onCanvasKey(ev){
   const v=w.visible().sort((p,q)=>depth(q)-depth(p));
@@ -82,13 +100,15 @@ function init(canvas){
   cv=canvas;
   cv.addEventListener('click',onCanvasClick);
   cv.addEventListener('keydown',onCanvasKey);
+  cv.addEventListener('pointermove',onPointerMove);
+  cv.addEventListener('pointerleave',onPointerLeave);
   document.addEventListener('keydown',ev=>{if(ev.key==='Escape')clearSel()}); // Escape closes the card and clears the selection
   el('close').addEventListener('click',closeCard);
 }
 function ready(){chips();count()}
 function fail(msg){el('count').textContent=msg}
-function view(){return{sel,selI,selN,zoneSel}}
+function view(){return{sel,selI,selN,zoneSel,hoverAt}}
 
-UC.ui={init,ready,fail,view,count,clearSel,openCard,closeCard,cardOpen,
+UC.ui={init,ready,fail,view,count,clearSel,openCard,fillCard,closeCard,cardOpen,
   get selected(){return sel}};
 })(window);
