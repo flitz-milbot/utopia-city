@@ -32,7 +32,9 @@ const Z=[
   {id:'meta',name:'Arch to #meta',desc:'Way to the #meta channel.',x0:12,y0:0,x1:13,y1:0}
 ];
 const inZone=(z,gx,gy)=>gx>=z.x0&&gx<=z.x1&&gy>=z.y0&&gy<=z.y1;
-const blocked=(gx,gy)=>gx<1||gy<1||gx>GW-2||gy>GH-2||inZone(Z[1],gx,gy)||inZone(Z[2],gx,gy);
+const zone=id=>Z.find(z=>z.id===id);  // by id: buildings can add or replace zones without moving the others
+const solid=new Set();                 // "x,y" tiles taken by buildings and plaza objects (city.js fills it)
+const blocked=(gx,gy)=>gx<1||gy<1||gx>GW-2||gy>GH-2||inZone(zone('obelisk'),gx,gy)||inZone(zone('desks'),gx,gy)||solid.has(gx+','+gy);
 
 // Walkable tiles next to each place. Border tiles (walls, gate, arches) are blocked, so citizens stop beside them.
 const PLACES={
@@ -146,7 +148,7 @@ const MOVING={walking:1,applying:1,waiting:1};
 const SPEED=.04;   // tiles per 60 Hz frame (2.4 tiles a second)
 // dt: elapsed time in 60 Hz frames (see app.js). Movement, the leg swing and the pause between walks all scale with it.
 function step(a,dt){
-  if(!MOVING[a.state]||reduce)return;
+  if(a.hall||!MOVING[a.state]||reduce)return; // a citizen placed at a Work Hall counter stays there
   dt=dt>0?dt:1;
   if(Math.abs(a.gx-a.tx)<.02&&Math.abs(a.gy-a.ty)<.02){
     a.gx=a.tx;a.gy=a.ty;
@@ -191,7 +193,7 @@ function load(onReady,onFail){
 
 UC.world={
   P,ST,GW,GH,TW,TH,S,W,H,OX,OY,SPRITE_W,SPRITE_H,
-  iso,toGrid,Z,inZone,blocked,PLACES,bfs,
+  iso,toGrid,Z,zone,inZone,solid,blocked,PLACES,bfs,
   show,visible,load,step,
   get reduce(){return reduce},
   get agents(){return A}

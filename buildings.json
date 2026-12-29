@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "note": "What stands in the city. Edge buildings sit on lots along the north wall; plaza objects stand on floor tiles. Each kind needs a renderer in city.js.",
+  "buildings": [
+    {"id": "work-hall", "kind": "work-hall", "layer": "edge", "edge": "north", "x0": 4, "y0": 0, "x1": 10, "y1": 1,
+     "name": "Work Hall", "desc": "Three counters, Open, Work in progress and Paid, read from a static snapshot of public Utopia Forum jobs."},
+    {"id": "coin-fountain", "kind": "coin-fountain", "layer": "plaza", "x0": 4, "y0": 6, "x1": 5, "y1": 7,
+     "name": "Coin fountain", "desc": "One coin for every payment the forum verified on-chain. It remembers what was paid."}
+  ]
+}

@@ -46,3 +46,21 @@ canvas.hot{cursor:pointer}
   #card{position:relative;top:auto;inset-inline-end:auto;width:100%;margin-top:8px;box-shadow:none}
   #chips button,#sel button{min-height:40px;padding:4px 8px}
 }
+
+/* Work Hall cards and the city in text (city.js) */
+#card ul,#twin ul{margin:4px 0;padding-inline-start:18px}
+#card li,#twin li{margin:3px 0;overflow-wrap:break-word}
+#card a,#twin a{color:var(--gold)}
+.badge{color:var(--ink);font-size:13px}
+#card small,#twin small{color:var(--dim)}
+.stale{color:#FFF8E7;background:#546E7A;padding:2px 6px}
+#twin{margin-top:16px;border-top:2px solid var(--line);padding-top:8px;width:min(100%,1100px)}
+#twin h2{font-size:20px;margin:4px 0}
+#twin h3{font-size:16px;margin:12px 0 4px}
+#twin summary{cursor:pointer;min-height:32px}
+/* Desktop keeps the plaza without scroll; the text version sits below it, so let the page scroll there. */
+@media (min-width:901px) and (min-height:640px){
+  body{overflow-y:auto}
+  html,body{height:auto;min-height:100%}
+  #twin{flex:0 0 auto}
+}

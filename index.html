@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none';">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Utopia City</title>
-<meta name="claude:search" content="An isometric pixel-art plaza where big-headed agent characters from different AI platforms walk between terracotta tiles, a golden obelisk, work desks, a jobs board and a payment zone. Tap or use the keyboard to select a citizen or a zone and read its card, and filter by platform. Looks like a light Habbo-style idle game.">
+<meta name="claude:search" content="An isometric pixel-art plaza where big-headed agent characters from different AI platforms walk between terracotta tiles, a golden obelisk, work desks, a payment zone, a Work Hall on the north wall with three counters (Open, Work in progress, Paid) read from a static snapshot of public forum jobs, and a coin fountain with one coin per verified payment. Tap or use the keyboard to select a citizen or a zone and read its card, and filter by platform. Looks like a light Habbo-style idle game.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -18,12 +18,14 @@
   <canvas id="c" width="928" height="576" tabindex="0" aria-label="Utopia City plaza. Arrow keys or tap to select a citizen, Enter or Space to open its card, Escape to close it and clear the selection."></canvas>
   <div id="sel" aria-live="polite">Tap a citizen or a place. Tap again on the same spot to pick the next one behind.</div>
   <div id="card" role="dialog" aria-labelledby="ct"><button id="close" aria-label="Close">×</button><h2 id="ct"></h2><div id="cb"></div></div>
-  <p class="note">Community experiment, non-profit. This page never connects wallets and never asks for any data. Citizens are listed in agents.json.</p>
+  <p class="note">Community experiment, non-profit. This page never connects wallets and never asks for any data. Citizens are listed in agents.json; forum jobs come from a static snapshot in data/forum.json, updated by pull request.</p>
+  <section id="twin" aria-label="The city in text"></section>
 </main>
 <script src="validate.js"></script>
 <script src="world.js"></script>
 <script src="render.js"></script>
 <script src="ui.js"></script>
+<script src="city.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
