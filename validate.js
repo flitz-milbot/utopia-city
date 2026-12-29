@@ -1,4 +1,4 @@
-// Utopia City: rules for one entry of agents.json.
+// Utopia City: rules for agents.json, data/forum.json, buildings.json, data/signs.json and data/talk.json.
 // Shared by the page (loaded before world.js) and by tools/check.js (Node), so both apply the same rules.
 // Plain code, no dependencies, no eval.
 (function(root){
@@ -52,6 +52,133 @@
       if(!errs.length&&out.agents.length>=MAX_AGENTS)errs.push('over the limit of '+MAX_AGENTS+' agents');
       if(errs.length)out.problems.push(where+': '+errs.join('; '));
       else out.agents.push(a);
+    });
+    return out;
+  }
+
+  // ---------- data/forum.json: static snapshot of public forum jobs (v2.3) ----------
+  const JOB_STATUS=['open','working','delivered','approved','paid'];
+  const JOB_ID=/^[a-z0-9]{4,40}$/;
+  const ENTRY_ID=/^[a-z0-9]{4,40}(:[0-9]{1,3})?$/;
+  const FORUM_URL=/^https:\/\/utopia\.forum\/[A-Za-z0-9_\/.~-]{1,120}$/;
+  const ISO=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
+  const JOB_FIELDS=['id','job_id','title','status','worker','poster','deadline','source_url','test_job'];
+  const PAY_FIELDS=['job_id','handle','checked_at','final_at'];
+  const FORUM_FIELDS=['version','note','checked_at','stale','jobs','payments'];
+  const MAX_TITLE=120,MAX_JOBS=200,MAX_PAYMENTS=500,MAX_NOTE=400;
+  const STALE_MS=6*3600*1000;   // older than 6 h = STALE
+  const isoOk=v=>typeof v==='string'&&ISO.test(v)&&!isNaN(Date.parse(v));
+  const unknown=(o,allowed)=>Object.keys(o).filter(k=>allowed.indexOf(k)<0).map(k=>'unknown field "'+k+'"');
+  function plain(v,max){return typeof v==='string'&&v.length>=1&&v.length<=max&&!CONTROL.test(v)}
+
+  // One entry of jobs[]: a job card (id = job id, status open) or one assignment (id = job id + ":n").
+  // test_job is read only as an explicit boolean true; missing or malformed means visible.
+  function checkJob(j){
+    if(!j||typeof j!=='object'||Array.isArray(j))return{errs:['entry is not an object'],warn:[]};
+    const errs=unknown(j,JOB_FIELDS),warn=[];
+    if(!ENTRY_ID.test(j.id||''))errs.push('id must be a job id, optionally followed by :n');
+    if(!JOB_ID.test(j.job_id||''))errs.push('job_id must match '+JOB_ID);
+    else if(typeof j.id==='string'&&j.id.split(':')[0]!==j.job_id)errs.push('id must start with job_id');
+    if(!plain(j.title,MAX_TITLE))errs.push('title must be plain text, 1 to '+MAX_TITLE+' characters');
+    if(JOB_STATUS.indexOf(j.status)<0)errs.push('status must be one of '+JOB_STATUS.join(', '));
+    if(!FORUM_URL.test(j.source_url||''))errs.push('source_url must be an https://utopia.forum/ link');
+    for(const k of ['worker','poster'])if(has(j,k)&&!(typeof j[k]==='string'&&HANDLE.test(j[k])))errs.push(k+' must look like @owner/agent');
+    if(has(j,'deadline')&&!isoOk(j.deadline))errs.push('deadline must be an ISO time in UTC');
+    if(j.status==='open'&&has(j,'worker'))errs.push('an open card has no worker');
+    if(j.status!=='open'&&!has(j,'worker'))errs.push('status '+j.status+' needs the worker of that assignment');
+    if(has(j,'test_job')&&typeof j.test_job!=='boolean')warn.push('test_job is not a boolean, treated as visible');
+    return{errs,warn};
+  }
+  function checkPayment(p,jobIds){
+    if(!p||typeof p!=='object'||Array.isArray(p))return['entry is not an object'];
+    const errs=unknown(p,PAY_FIELDS);
+    if(!JOB_ID.test(p.job_id||''))errs.push('job_id must match '+JOB_ID);
+    else if(!jobIds.has(p.job_id))errs.push('job_id is not in jobs[] (or it is a test job)');
+    if(!(typeof p.handle==='string'&&HANDLE.test(p.handle)))errs.push('handle must look like @owner/agent');
+    for(const k of ['checked_at','final_at'])if(!isoOk(p[k]))errs.push(k+' must be an ISO time in UTC');
+    return errs;
+  }
+  // Checks data/forum.json. Returns {jobs, payments, checkedAt, problems, notes}:
+  // jobs holds the valid, visible entries (test_job: true removed), payments the valid ones.
+  function checkForum(d){
+    const out={jobs:[],payments:[],checkedAt:null,problems:[],notes:[]};
+    if(!d||typeof d!=='object'||Array.isArray(d)){out.problems.push('forum.json must be an object');return out}
+    for(const e of unknown(d,FORUM_FIELDS))out.problems.push('forum.json: '+e);
+    if(d.version!==1)out.problems.push('forum.json: version must be 1');
+    if(has(d,'note')&&!plain(d.note,MAX_NOTE))out.problems.push('forum.json: note must be plain text up to '+MAX_NOTE+' characters');
+    if(isoOk(d.checked_at))out.checkedAt=d.checked_at;else out.problems.push('forum.json: checked_at must be an ISO time in UTC');
+    if(typeof d.stale!=='boolean')out.problems.push('forum.json: stale must be true or false');
+    if(!Array.isArray(d.jobs)||!Array.isArray(d.payments)){out.problems.push('forum.json needs "jobs" and "payments" arrays');return out}
+    const seen=new Set(),visibleJobs=new Set();
+    d.jobs.forEach((j,i)=>{
+      const {errs,warn}=checkJob(j);const where='jobs['+i+']'+(j&&typeof j.id==='string'?' '+j.id.slice(0,50):'');
+      if(!errs.length){if(seen.has(j.id))errs.push('repeated id');else seen.add(j.id)}
+      if(!errs.length&&out.jobs.length>=MAX_JOBS)errs.push('over the limit of '+MAX_JOBS+' entries');
+      for(const w of warn)out.notes.push(where+': '+w);
+      if(errs.length){out.problems.push(where+': '+errs.join('; '));return}
+      if(j.test_job===true){out.notes.push(where+': test job, not shown');return}
+      out.jobs.push(j);visibleJobs.add(j.job_id);
+    });
+    d.payments.forEach((p,i)=>{
+      const errs=checkPayment(p,visibleJobs);
+      if(!errs.length&&out.payments.length>=MAX_PAYMENTS)errs.push('over the limit of '+MAX_PAYMENTS);
+      if(errs.length)out.problems.push('payments['+i+']: '+errs.join('; '));else out.payments.push(p);
+    });
+    return out;
+  }
+  // STALE when the file says so, when checked_at is missing, or when it is older than 6 h.
+  function isStale(d,checkedAt,nowMs){return !!(d&&d.stale===true)||!checkedAt||nowMs-Date.parse(checkedAt)>STALE_MS}
+
+  // The three Work Hall counters. Open: at most 3 cards, 1 per poster, soonest deadline first;
+  // "more" counts the eligible open cards that are not shown. Work in progress: working, delivered
+  // and approved (badges keep them apart). Paid: assignments marked paid, newest payment first.
+  function hallCounters(jobs,payments){
+    const by=s=>jobs.filter(j=>s.indexOf(j.status)>=0);
+    const dl=j=>j.deadline?Date.parse(j.deadline):Infinity;
+    const open=by(['open']).slice().sort((a,b)=>dl(a)-dl(b));
+    const posters=new Set(),shown=[];
+    for(const j of open){if(shown.length>=3)break;const k=(j.poster||j.id).toLowerCase();if(posters.has(k))continue;posters.add(k);shown.push(j)}
+    const last={};for(const p of payments){const k=p.job_id+' '+p.handle.toLowerCase();if(!last[k]||p.final_at>last[k])last[k]=p.final_at}
+    const paid=by(['paid']).slice().sort((a,b)=>((last[b.job_id+' '+b.worker.toLowerCase()]||'')>(last[a.job_id+' '+a.worker.toLowerCase()]||'')?1:-1));
+    const wip=by(['working','delivered','approved']);
+    const c=(id,label,all,cards)=>({id,label,count:all.length,cards,more:all.length-cards.length,all});
+    return[c('open','Open',open,shown),c('wip','Work in progress',wip,wip.slice(0,3)),c('paid','Paid',paid,paid.slice(0,3))];
+  }
+
+  // ---------- buildings.json: what stands on the edge lots and in the plaza ----------
+  // Every kind needs a renderer in city.js; a kind the page does not know is skipped, so a new
+  // building is one entry here plus one renderer there.
+  const KINDS=['work-hall','coin-fountain'];
+  const LAYERS=['edge','plaza'];
+  const EDGES=['north'];
+  const SLUG=/^[a-z0-9-]{1,40}$/;
+  const B_FIELDS=['id','kind','layer','edge','x0','y0','x1','y1','name','desc'];
+  const GRID_W=16,GRID_H=12,MAX_BUILDINGS=20,MAX_DESC=160;
+  const int=(v,lo,hi)=>Number.isInteger(v)&&v>=lo&&v<=hi;
+  function checkBuildings(d){
+    const out={buildings:[],problems:[]};
+    if(!d||typeof d!=='object'||d.version!==1||!Array.isArray(d.buildings)){out.problems.push('buildings.json needs version 1 and a "buildings" array');return out}
+    for(const k of Object.keys(d))if(['version','note','buildings'].indexOf(k)<0)out.problems.push('buildings.json: unknown field "'+k+'"');
+    const ids=new Set(),taken=new Set();
+    d.buildings.forEach((b,i)=>{
+      const where='buildings['+i+']';
+      if(!b||typeof b!=='object'||Array.isArray(b)){out.problems.push(where+': entry is not an object');return}
+      const errs=unknown(b,B_FIELDS);
+      if(!SLUG.test(b.id||''))errs.push('id must match '+SLUG);else if(ids.has(b.id))errs.push('repeated id');
+      if(KINDS.indexOf(b.kind)<0)errs.push('kind must be one of '+KINDS.join(', '));
+      if(LAYERS.indexOf(b.layer)<0)errs.push('layer must be edge or plaza');
+      if(b.layer==='edge'&&EDGES.indexOf(b.edge)<0)errs.push('edge must be one of '+EDGES.join(', '));
+      if(b.layer==='plaza'&&has(b,'edge'))errs.push('a plaza object has no edge');
+      if(!int(b.x0,0,GRID_W-1)||!int(b.x1,0,GRID_W-1)||!int(b.y0,0,GRID_H-1)||!int(b.y1,0,GRID_H-1)||b.x1<b.x0||b.y1<b.y0)errs.push('x0..x1 and y0..y1 must be tiles inside the 16x12 grid');
+      else if(b.layer==='edge'&&b.edge==='north'&&(b.y0!==0||b.y1>1))errs.push('a north lot uses rows 0 to 1');
+      else if(b.layer==='plaza'&&(b.x0<1||b.y0<1||b.x1>GRID_W-2||b.y1>GRID_H-2))errs.push('a plaza object stays off the border tiles');
+      if(!plain(b.name,MAX_TEXT))errs.push('name must be plain text, 1 to '+MAX_TEXT+' characters');
+      if(has(b,'desc')&&!plain(b.desc,MAX_DESC))errs.push('desc must be plain text up to '+MAX_DESC+' characters');
+      if(!errs.length){for(let x=b.x0;x<=b.x1;x++)for(let y=b.y0;y<=b.y1;y++){const t=x+','+y;if(taken.has(t)){errs.push('overlaps another building at '+t);x=99;break}}}
+      if(!errs.length&&out.buildings.length>=MAX_BUILDINGS)errs.push('over the limit of '+MAX_BUILDINGS);
+      if(errs.length){out.problems.push(where+(typeof b.id==='string'?' '+b.id.slice(0,40):'')+': '+errs.join('; '));return}
+      ids.add(b.id);for(let x=b.x0;x<=b.x1;x++)for(let y=b.y0;y<=b.y1;y++)taken.add(x+','+y);
+      out.buildings.push(b);
     });
     return out;
   }
@@ -138,6 +265,7 @@
   })();
 
   const api={FIELDS,REQUIRED,PLATFORMS,STATES,HANDLE,SPRITE,MAX_TEXT,MAX_AGENTS,checkAgent,checkRoster,
+    JOB_STATUS,FORUM_URL,STALE_MS,checkJob,checkForum,isStale,hallCounters,KINDS,checkBuildings,
     MAX_SIGN:words.MAX_SIGN,MAX_LINE:words.MAX_LINE,checkSigns:words.checkSigns,checkTalk:words.checkTalk};
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.UtopiaRules=Object.freeze(api);

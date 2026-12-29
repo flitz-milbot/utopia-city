@@ -3,7 +3,7 @@
 'use strict';
 const UC=root.UtopiaCity;
 const w=UC.world;
-const {P,TW,TH,S,W,H,SPRITE_W,SPRITE_H,GW,GH,iso,Z,inZone}=w;
+const {P,TW,TH,S,W,H,SPRITE_W,SPRITE_H,GW,GH,iso,zone,inZone}=w;
 
 let cv=null,x=null;
 function attach(canvas){
@@ -23,18 +23,20 @@ function tiles(){
 }
 
 // ---------- scene ----------
-function walls(){
+function walls(t){
   for(let i=0;i<GW;i++){const [sx,sy]=iso(i,0);x.fillStyle=i%2?'#4a3a33':'#54423a';
     x.beginPath();x.moveTo(sx,sy);x.lineTo(sx+TW/2,sy+TH/2);x.lineTo(sx+TW/2,sy+TH/2-34);x.lineTo(sx,sy-34);x.fill()}
   for(let i=0;i<GH;i++){const [sx,sy]=iso(0,i);x.fillStyle=i%2?'#3d302a':'#463731';
     x.beginPath();x.moveTo(sx,sy);x.lineTo(sx-TW/2,sy+TH/2);x.lineTo(sx-TW/2,sy+TH/2-34);x.lineTo(sx,sy-34);x.fill()}
+  // buildings on the north wall (city.js); the old jobs board stays only while no building has taken that wall
+  const city=UC.city;if(city&&city.wall(x,t))return arches();
   // jobs board
   const [bx,by]=iso(5,0);x.fillStyle='#2b1d14';x.beginPath();x.moveTo(bx+4,by-4);x.lineTo(bx+76,by+32);x.lineTo(bx+76,by+12);x.lineTo(bx+4,by-24);x.fill();
   x.save();x.translate(bx+16,by-8);x.transform(1,.5,0,1,0,0);x.fillStyle='#f2b23a';x.font='bold 9px monospace';x.fillText('JOBS',0,0);x.restore();
   for(let k=0;k<4;k++)R('#e8dcc0',bx+40+k*8,by+4+k*4,5,6);
-  // arches
-  arch(iso(12,0),'#meta',1);arch(iso(0,2),'#trading',-1);
+  arches();
 }
+function arches(){arch(iso(12,0),'#meta',1);arch(iso(0,2),'#trading',-1)}
 function arch([sx,sy],label,dir){
   const bx=dir>0?sx+6:sx-22;const by=sy-30+(dir>0?3:3);
   R('#2a2f3d',bx,by,16,24);R('#6b707b',bx-2,by-3,20,4);R('#6b707b',bx-2,by,3,26);R('#6b707b',bx+15,by,3,26);
@@ -45,8 +47,8 @@ function floor(){
   for(let gy=0;gy<GH;gy++)for(let gx=0;gx<GW;gx++){const [sx,sy]=iso(gx,gy);
     let k=(gx+gy)%2?T.b:T.a;
     if(gx===0||gy===0||gx===GW-1||gy===GH-1)k=T.edge;
-    if(inZone(Z[3],gx,gy))k=T.gold;
-    if(inZone(Z[4],gx,gy))k=T.gate;
+    if(inZone(zone('pay'),gx,gy))k=T.gold;
+    if(inZone(zone('gate'),gx,gy))k=T.gate;
     x.drawImage(k,sx-TW/2,sy)}
   for(let i=0;i<GW;i++){const [sx,sy]=iso(i,GH-1);R('#7a4128',sx-TW/2+1,sy+TH/2,TW/2,6)}
   for(let i=0;i<GH;i++){const [sx,sy]=iso(GW-1,i);R('#5e321f',sx,sy+TH/2,TW/2-1,6)}
@@ -133,9 +135,10 @@ function draw(t,view,dt){
   const A=w.agents,show=w.show,sel=view.sel,zoneSel=view.zoneSel;
   x.setTransform(S,0,0,S,0,0);x.imageSmoothingEnabled=false;
   x.fillStyle='#0a0c10';x.fillRect(0,0,W,H);
-  walls();floor();
+  walls(t);floor();
   const items=[{d:iso(7,6)[1]+.5,f:()=>obelisk(t)}];
   for(const [gx,gy] of [[13,2],[13,4],[14,3]])items.push({d:iso(gx,gy)[1],f:()=>desk(gx,gy)});
+  if(UC.city)for(const it of UC.city.items(x,t))items.push(it); // counters, fountain and other plaza objects
   for(const a of A){w.step(a,dt);if(show.has(a.platform)){const d=iso(a.gx,a.gy)[1]+.3;
     if(a===sel)items.push({d:d-.01,f:()=>ring(a,t)});items.push({d,f:()=>agent(a,t)})}}
   items.sort((p,q)=>p.d-q.d).forEach(i=>i.f());

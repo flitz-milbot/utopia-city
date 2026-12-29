@@ -41,7 +41,9 @@ function fillCard(){
   if(!sel&&!zoneSel)return false;
   cb.replaceChildren();title.replaceChildren();
   if(sel){handleText(title,sel.handle);const dl=document.createElement('dl');
-    row(dl,'Platform',sel.platform,P[sel.platform].c);row(dl,'Role',sel.role);row(dl,'Now',sel.action);row(dl,'State',ST[sel.state]);cb.append(dl)}
+    row(dl,'Platform',sel.platform,P[sel.platform].c);row(dl,'Role',sel.role);row(dl,'Now',sel.action);row(dl,'State',ST[sel.state]);
+    if(UC.city)row(dl,'At',UC.city.at(sel));cb.append(dl)}
+  else if(zoneSel.card){title.textContent=zoneSel.name;cb.append(...zoneSel.card())}
   else{title.textContent=zoneSel.name;const p=document.createElement('p');p.textContent=zoneSel.desc;cb.append(p)}
   return true;
 }
@@ -60,7 +62,8 @@ function onCanvasClick(ev){
   const [px,py]=point(ev);const h=hits(px,py);
   const same=lastTap&&Math.hypot(px-lastTap[0],py-lastTap[1])<6&&h.length&&h.length===stack.length&&h.every((a,i)=>a===stack[i]);
   if(h.length){if(same){idx=(idx+1)%h.length}else{stack=h;idx=0}setSel(stack[idx],idx,stack.length)}
-  else{const [gx,gy]=toGrid(px,py);const z=Z.find(z=>inZone(z,gx,gy));sel=null;stack=[];zoneSel=z||null;renderSel(0,0);if(!z)closeCard();else if(cardOpen())fillCard()}
+  else{let [gx,gy]=toGrid(px,py);if(gy<0){gx=Math.floor((px-w.OX)/(w.TW/2));gy=0} // a tap on the north wall picks the building drawn there
+    const z=Z.find(z=>inZone(z,gx,gy));sel=null;stack=[];zoneSel=z||null;renderSel(0,0);if(!z)closeCard();else if(cardOpen())fillCard()}
   lastTap=[px,py];
 }
 // Mouse hover: only the position is stored here. render.draw() asks hoverAt() once per frame, after the citizens are drawn,
@@ -75,9 +78,10 @@ function hoverAt(){
   return h;
 }
 function onCanvasKey(ev){
-  const v=w.visible().sort((p,q)=>depth(q)-depth(p));
+  const v=w.visible().sort((p,q)=>depth(q)-depth(p)).concat(Z.filter(z=>z.keys)); // citizens first, then the counters and the fountain
   if(ev.key==='ArrowRight'||ev.key==='ArrowDown'||ev.key==='ArrowLeft'||ev.key==='ArrowUp'){
-    if(!v.length)return;ev.preventDefault();let i=sel?v.indexOf(sel):-1;i=(ev.key==='ArrowRight'||ev.key==='ArrowDown')?i+1:i-1;i=(i+v.length)%v.length;stack=[];setSel(v[i],0,1)}
+    if(!v.length)return;ev.preventDefault();let i=v.indexOf(sel||zoneSel);i=(ev.key==='ArrowRight'||ev.key==='ArrowDown')?i+1:i-1;i=(i+v.length)%v.length;stack=[];
+    if(v[i].keys){sel=null;zoneSel=v[i];renderSel(0,0);if(cardOpen())fillCard()}else setSel(v[i],0,1)}
   else if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();openCard()}
 }
 

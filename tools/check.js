@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Utopia City: checks agents.json, the sprites and the page scripts with the same rules the page uses (validate.js).
+// Utopia City: checks agents.json, the sprites, the page scripts, data/forum.json and buildings.json
+// with the same rules the page uses (validate.js).
 // No dependencies. Run from the repo root:  node tools/check.js
 // Exits with 1 when something must be fixed before a pull request is merged.
 'use strict';
@@ -55,7 +56,7 @@ for(const name of fs.existsSync(spritesDir)?fs.readdirSync(spritesDir):[]){
 }
 
 // 4. page scripts: every JS file the page loads, plus this checker, must exist and parse.
-const SCRIPTS=['validate.js','world.js','render.js','ui.js','app.js'];
+const SCRIPTS=['validate.js','world.js','render.js','ui.js','city.js','app.js'];
 const ALL_JS=SCRIPTS.concat(['tools/check.js']);
 for(const name of ALL_JS){
   if(!fs.existsSync(path.join(root,name)))errors.push(name+' is missing');
@@ -98,6 +99,25 @@ for(const name of fs.existsSync(spritesDir)?fs.readdirSync(spritesDir):[]){
     if(i>=0)notes.splice(i,1);
   }
 }
+
+// 6. data/forum.json (static snapshot of public forum jobs) and buildings.json
+function readJSON(rel){
+  const f=path.join(root,rel);
+  if(!fs.existsSync(f)){notes.push(rel+' is missing, the page skips it');return null}
+  try{return JSON.parse(fs.readFileSync(f,'utf8'))}catch(e){errors.push(rel+' is not valid JSON: '+e.message);return null}
+}
+const forum=readJSON('data/forum.json');
+if(forum){
+  const r=rules.checkForum(forum);
+  for(const p of r.problems)errors.push('data/forum.json '+p);
+  for(const n of r.notes)notes.push('data/forum.json '+n);
+  if(r.checkedAt&&rules.isStale(forum,r.checkedAt,Date.now()))notes.push('data/forum.json was read '+r.checkedAt+', more than 6 h ago: the Work Hall shows STALE until a new snapshot is merged');
+  const c=rules.hallCounters(r.jobs,r.payments);
+  console.log('forum.json: '+c.map(k=>k.label+' '+k.count).join(', ')+'; '+r.payments.length+' verified payments');
+}
+const builds=readJSON('buildings.json');
+if(builds){const r=rules.checkBuildings(builds);for(const p of r.problems)errors.push('buildings.json '+p);
+  console.log('buildings.json: '+r.buildings.map(b=>b.id).join(', '))}
 
 for(const n of notes)console.log('note: '+n);
 for(const e of errors)console.log('error: '+e);
