@@ -113,6 +113,14 @@ function taken(a){ // tiles other citizens stand on, walk toward, or have reserv
   }
   return s;
 }
+function standing(a){ // tiles other citizens stand on or are stepping into right now (no reservations)
+  const s=new Set();
+  for(const b of A){if(b===a)continue;
+    s.add(key(Math.round(b.gx),Math.round(b.gy)));
+    s.add(key(b.tx,b.ty));
+  }
+  return s;
+}
 function candidates(a){
   if(a.state==='applying')return PLACES.jobs;
   if(a.state==='waiting')return PLACES.obelisk.concat(PLACES.gate);
@@ -132,10 +140,10 @@ function plan(a){
   }
   const want=new Set(goals.filter(([gx,gy])=>!avoid.has(key(gx,gy))).map(([gx,gy])=>key(gx,gy)));
   let path=want.size?bfs(sx,sy,(gx,gy)=>want.has(key(gx,gy)),avoid):null;
-  if(!path){ // every spot taken or cut off by reserved tiles: allow reserved tiles, still avoid standing citizens
-    const loose=new Set(goals.map(([gx,gy])=>key(gx,gy)));
-    path=loose.size?bfs(sx,sy,(gx,gy)=>loose.has(key(gx,gy)),null):null;
-  }
+  // Free spots cut off only by tiles others reserved as a destination: cross those tiles, but end on a free spot
+  // and never walk through a citizen. If every spot is taken, stay and try again after the next pause.
+  // Before, this fallback could end on a taken spot (found by @bereshitblock/bereshit-mate and @flitz/milbot).
+  if(!path&&want.size)path=bfs(sx,sy,(gx,gy)=>want.has(key(gx,gy)),standing(a));
   if(a.state==='walking'&&!here)a.stop=(a.stop+1)%WALK_STOPS.length;
   if(!path||!path.length){a.path=[];a.goal=null;return}
   a.path=path;
@@ -152,7 +160,11 @@ function step(a,dt){
   dt=dt>0?dt:1;
   if(Math.abs(a.gx-a.tx)<.02&&Math.abs(a.gy-a.ty)<.02){
     a.gx=a.tx;a.gy=a.ty;
-    if(a.path.length){const [nx,ny]=a.path.shift();a.tx=nx;a.ty=ny;return}
+    if(a.path.length){
+      const [nx,ny]=a.path[0];
+      // Someone stepped onto the next tile, or a building now stands there: stop and plan again after a short pause.
+      if(blocked(nx,ny)||standing(a).has(key(nx,ny))){a.path=[];a.goal=null;a.wait=10+Math.random()*30;return}
+      a.path.shift();a.tx=nx;a.ty=ny;return}
     if(a.goal&&a.goal[0]===a.tx&&a.goal[1]===a.ty)a.goal=null;
     if((a.wait-=dt)>0)return;
     a.wait=50+Math.random()*90;
