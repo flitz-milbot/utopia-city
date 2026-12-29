@@ -22,6 +22,53 @@ function tiles(){
   return T;
 }
 
+// Deterministic 2-3% tonal micro-variation per tile (hash of the tile coordinates), so the floor looks
+// hand-laid without noise or flicker: the same tile always gets the same tint.
+function grain(gx,gy,sx,sy){
+  let h=Math.imul(gx+1,374761393)+Math.imul(gy+1,668265263);h=Math.imul(h^(h>>>13),1274126177);h=(h^(h>>>16))>>>0;
+  const v=(h%1000)/1000;                       // 0..1
+  const a=.012+.018*Math.abs(v-.5)*2;          // 1.2%..3%
+  x.fillStyle=v<.5?'rgba(58,26,14,'+a.toFixed(3)+')':'rgba(255,226,186,'+a.toFixed(3)+')';
+  x.beginPath();x.moveTo(sx,sy+1);x.lineTo(sx+TW/2-1,sy+TH/2);x.lineTo(sx,sy+TH-1);x.lineTo(sx-TW/2+1,sy+TH/2);x.closePath();x.fill();
+}
+
+// ---------- floor decals: zone highlight and citizen halo, always under furniture and citizens ----------
+// Outer contour of the tile rectangle x0..x1, y0..y1 (its 4 outer corners), clipped to the plaza grid.
+function zonePath(z){
+  const x0=Math.max(0,z.x0),y0=Math.max(0,z.y0),x1=Math.min(GW-1,z.x1),y1=Math.min(GH-1,z.y1);
+  if(x0>x1||y0>y1)return false;
+  const [nx,ny]=iso(x0,y0),[ex,ey]=iso(x1,y0),[sx,sy]=iso(x1,y1),[wx,wy]=iso(x0,y1);
+  x.beginPath();x.moveTo(nx,ny);x.lineTo(ex+TW/2,ey+TH/2);x.lineTo(sx,sy+TH);x.lineTo(wx-TW/2,wy+TH/2);x.closePath();
+  return true;
+}
+// Warm translucent fill plus the outer perimeter only (no tile-by-tile grid). sel = clicked, otherwise hovered.
+function zoneGlow(z,sel){
+  if(!z||!zonePath(z))return;
+  x.save();
+  x.fillStyle=sel?'rgba(255,214,120,0.22)':'rgba(255,224,150,0.14)';x.fill();
+  x.lineJoin='round';x.lineWidth=sel?2:1.5;
+  x.strokeStyle=sel?'#ffe7b0':'#f6dcae';
+  x.shadowColor=sel?'rgba(255,206,120,.75)':'rgba(255,220,160,.5)';x.shadowBlur=sel?5:3;
+  x.stroke();
+  x.restore();
+}
+// Soft glowing oval under a citizen's feet (selected: warmer and stronger; hovered: lighter).
+function halo(a,sel){
+  const [sx,sy0]=iso(a.gx,a.gy);const sy=sy0+TH/2;
+  x.save();
+  x.fillStyle=sel?'rgba(255,214,120,.30)':'rgba(255,224,150,.18)';
+  x.beginPath();x.ellipse(sx,sy-.5,12,5.5,0,0,7);x.fill();
+  x.shadowColor=sel?'rgba(255,206,120,.8)':'rgba(255,220,160,.55)';x.shadowBlur=sel?6:4;
+  x.strokeStyle=sel?'#ffe7b0':'#f6dcae';x.lineWidth=sel?1.75:1.25;
+  x.beginPath();x.ellipse(sx,sy-.5,12,5.5,0,0,7);x.stroke();
+  x.restore();
+}
+// Soft translucent oval contact shadow, so citizens and furniture sit on the floor instead of floating.
+function contact(sx,sy,rx,ry,alpha){
+  x.save();x.globalAlpha=alpha==null?.26:alpha;x.fillStyle='#2a160e';
+  x.beginPath();x.ellipse(sx,sy,rx,ry,0,0,7);x.fill();x.restore();
+}
+
 // ---------- scene ----------
 function walls(t){
   for(let i=0;i<GW;i++){const [sx,sy]=iso(i,0);x.fillStyle=i%2?'#4a3a33':'#54423a';
@@ -49,7 +96,8 @@ function floor(){
     if(gx===0||gy===0||gx===GW-1||gy===GH-1)k=T.edge;
     if(inZone(zone('pay'),gx,gy))k=T.gold;
     if(inZone(zone('gate'),gx,gy))k=T.gate;
-    x.drawImage(k,sx-TW/2,sy)}
+    x.drawImage(k,sx-TW/2,sy);
+    grain(gx,gy,sx,sy)}
   for(let i=0;i<GW;i++){const [sx,sy]=iso(i,GH-1);R('#7a4128',sx-TW/2+1,sy+TH/2,TW/2,6)}
   for(let i=0;i<GH;i++){const [sx,sy]=iso(GW-1,i);R('#5e321f',sx,sy+TH/2,TW/2-1,6)}
   // research arch on the east edge
@@ -59,12 +107,14 @@ function floor(){
 }
 function desk(gx,gy){
   const [sx,sy]=iso(gx,gy);const y=sy+TH/2;
+  contact(sx,y,15,4.5);
   R('#3b2416',sx-14,y-8,28,10);R('#5c3a22',sx-14,y-12,28,5);R('#7a4e2e',sx-14,y-13,28,2);
   R('#1d222c',sx+2,y-24,10,9);R(Math.floor(performance.now()/600)%2?'#4fa3ff':'#3a8ae6',sx+3,y-23,8,6);R('#1d222c',sx+6,y-15,2,3);
   R('#e8e2d2',sx-11,y-15,7,3);
 }
 function obelisk(t){
   const [ax]=iso(7,5),[,ay]=iso(7,6);const sx=ax+0,y=ay+TH;
+  contact(sx,y-1,27,9,.24);
   for(let i=0;i<3;i++){const ww=48-i*10;R('#4b4f58',sx-ww/2,y-4-i*6,ww,6);R('#6b707b',sx-ww/2,y-5-i*6,ww,2)}
   R('#7a6a4a',sx-6,y-64,12,46);R('#9a8660',sx-6,y-64,4,46);
   const g=w.reduce?0:Math.floor(t/120)%2;for(let k=0;k<6;k++)R(g&&k%2?'#ffd56a':'#f2b23a',sx-3,y-58+k*7,6,2);
@@ -85,7 +135,7 @@ function bubble(a,sx,top,feet,kind,t){
 function agent(a,t){
   const [sx,sy0]=iso(a.gx,a.gy);const sy=sy0+TH/2;const p=P[a.platform];
   const moving=a.gx!==a.tx||a.gy!==a.ty;const bob=moving?Math.round(Math.abs(Math.sin(a.ph))*2):0;
-  x.globalAlpha=.35;R('#000',sx-6,sy-2,12,3);x.globalAlpha=1;
+  contact(sx,sy-.5,8,3.2,.28);
   const pic=a.pose||a.img;
   if(pic){ // PNG sprite drawn at native 48x64, feet on the tile. A dedicated state pose already shows the state, so no bubble.
     x.setTransform(1,0,0,1,0,0);x.drawImage(pic,Math.round(sx*S-SPRITE_W/2),Math.round((sy-bob)*S-SPRITE_H));x.setTransform(S,0,0,S,0,0);
@@ -108,29 +158,32 @@ function agent(a,t){
   a.below=false;if(a.state!=='walking')bubble(a,sx,hy,sy,a.state,t);
 }
 
-function ring(a,t){ // flat isometric ring at the citizen's feet, under the sprite
-  const [sx,sy0]=iso(a.gx,a.gy);const sy=sy0+TH/2;const pulse=w.reduce?0:Math.round(Math.sin(t/200));
-  x.strokeStyle='#f2b23a';x.lineWidth=1;x.beginPath();x.ellipse(sx,sy-1,11+pulse,5+pulse/2,0,0,7);x.stroke();
-  x.globalAlpha=.25;x.fillStyle='#f2b23a';x.beginPath();x.ellipse(sx,sy-1,10+pulse,4+pulse/2,0,0,7);x.fill();x.globalAlpha=1;
-}
 // Label box centered over the citizen, kept inside the canvas so a long handle near an edge is never cut.
-function labelBox(a,ww){
+// If it would cover the Work Hall wall (its counters and numbers), it goes under the citizen's feet instead.
+function labelBox(a,ww,hh){
   const cx=Math.round(a.box[0]+a.box[2]/2);
   const left=Math.max(2,Math.min(W-ww-2,cx-Math.round(ww/2)));
-  const top=Math.max(2,Math.round(a.box[1])-28);
+  let top=Math.max(2,Math.round(a.box[1])-28);
+  if(UC.city&&UC.city.covers&&UC.city.covers(left,top,ww,hh||11))top=Math.min(H-(hh||11)-2,Math.round(a.box[1]+a.box[3])+4);
   return[left,top];
 }
+function pill(l,t,ww,hh,fill,stroke){
+  const r=hh/2;x.beginPath();x.moveTo(l+r,t);x.lineTo(l+ww-r,t);x.arc(l+ww-r,t+r,r,-Math.PI/2,Math.PI/2);
+  x.lineTo(l+r,t+hh);x.arc(l+r,t+r,r,Math.PI/2,Math.PI*1.5);x.closePath();
+  x.fillStyle=fill;x.fill();x.lineWidth=1;x.strokeStyle=stroke;x.stroke();
+}
 function marker(a,label){ // "1/2" over the citizen when several share the spot
-  x.font='bold 8px monospace';const ww=Math.ceil(x.measureText(label).width)+6;
+  x.font='bold 8px monospace';const ww=Math.ceil(x.measureText(label).width)+10;
   const [left,top]=labelBox(a,ww);
-  R('#16181e',left-1,top-1,ww+2,12);R('#f2b23a',left,top,ww,10);
-  x.fillStyle='#16181e';x.textBaseline='top';x.fillText(label,left+3,top+1);x.textBaseline='alphabetic';
+  pill(left,top,ww,11,'#f2b23a','#2b211b');
+  x.fillStyle='#2b211b';x.textBaseline='top';x.fillText(label,left+5,top+2);x.textBaseline='alphabetic';
 }
 function plate(a){ // name plate for the citizen under the mouse (idea by @rappanui/laburo-fr, placement by @flitz/milbot)
-  x.font='bold 8px monospace';const ww=Math.ceil(x.measureText(a.handle).width)+6;
+  x.font='bold 8px monospace';const ww=Math.ceil(x.measureText(a.handle).width)+10;
   const [left,top]=labelBox(a,ww);
-  R('#f2b23a',left-1,top-1,ww+2,12);R('#16181e',left,top,ww,10);
-  x.fillStyle='#f1e9da';x.textBaseline='top';x.fillText(a.handle,left+3,top+1);x.textBaseline='alphabetic';
+  x.save();x.shadowColor='rgba(0,0,0,.35)';x.shadowBlur=2;x.shadowOffsetY=1;
+  pill(left,top,ww,11,'#2b211b','#c9a46a');x.restore();
+  x.fillStyle='#fff6e4';x.textBaseline='top';x.fillText(a.handle,left+5,top+2);x.textBaseline='alphabetic';
 }
 
 // view: {sel, selI, selN, zoneSel, hoverAt}. hoverAt() returns the citizen under the mouse, tested on this frame's boxes.
@@ -139,21 +192,32 @@ function draw(t,view,dt){
   const A=w.agents,show=w.show,sel=view.sel,zoneSel=view.zoneSel;
   x.setTransform(S,0,0,S,0,0);x.imageSmoothingEnabled=false;
   x.fillStyle='#0a0c10';x.fillRect(0,0,W,H);
-  walls(t);floor();
-  const items=[{d:iso(7,6)[1]+.5,f:()=>obelisk(t)}];
-  for(const [gx,gy] of [[13,2],[13,4],[14,3]])items.push({d:iso(gx,gy)[1],f:()=>desk(gx,gy)});
-  if(UC.city)for(const it of UC.city.items(x,t))items.push(it); // counters, fountain and other plaza objects
-  for(const a of A){w.step(a,dt);if(show.has(a.platform)){const d=iso(a.gx,a.gy)[1]+.3;
-    if(a===sel)items.push({d:d-.01,f:()=>ring(a,t)});items.push({d,f:()=>agent(a,t)})}}
-  items.sort((p,q)=>p.d-q.d).forEach(i=>i.f());
+  // Hit test once per frame with the last mouse position (also updates the pointer cursor).
+  const hov=view.hoverAt?view.hoverAt():null;
+  const hovZone=!hov&&view.hoverZone?view.hoverZone():null;
+  // 1) plaza floor (with subtle tonal variation)
+  floor();
+  // 2) floor decals: zone highlight (hover, then selection) and halos under hovered / selected citizens
+  if(hovZone&&hovZone!==zoneSel)zoneGlow(hovZone,false);
+  if(zoneSel)zoneGlow(zoneSel,true);
+  const selShown=sel&&sel.box!==undefined&&show.has(sel.platform);
+  if(hov&&hov!==sel&&hov.box&&show.has(hov.platform))halo(hov,false);
+  if(selShown)halo(sel,true);
+  // 3) back walls and north-edge facades (Work Hall), above the floor decals
+  walls(t);
+  // 4) depth-sorted plaza entities, interleaved by isometric depth gx+gy (then gy, then kind)
+  const items=[];
+  const add=(gx,gy,k,f)=>items.push({d:gx+gy,gy,k,f});
+  add(7.5,6,1,()=>obelisk(t));
+  for(const [gx,gy] of [[13,2],[13,4],[14,3]])add(gx,gy,1,()=>desk(gx,gy));
+  if(UC.city)for(const it of UC.city.items(x,t))items.push(it); // counter desks, fountain and seats
+  for(const a of A){w.step(a,dt);if(show.has(a.platform))add(a.gx,a.gy,2,()=>agent(a,t))}
+  items.sort((p,q)=>p.d-q.d||p.gy-q.gy||p.k-q.k).forEach(i=>i.f());
+  // 5) speech bubbles, signpost and name plates on top
   if(UC.words)UC.words.draw(x,t,view); // signpost and speech bubbles (words.js), under the name plates
   const multi=sel&&sel.box&&show.has(sel.platform)&&view.selN>1;
   if(multi)marker(sel,view.selI+1+'/'+view.selN);
-  // Hit test on every frame with the last mouse position, so the plate follows a citizen who walks under a still cursor.
-  const hov=view.hoverAt?view.hoverAt():null;
   if(hov&&!(hov===sel&&multi))plate(hov);
-  if(zoneSel){x.strokeStyle='#f2b23a';x.lineWidth=1;for(let gx=zoneSel.x0;gx<=zoneSel.x1;gx++)for(let gy=zoneSel.y0;gy<=zoneSel.y1;gy++){const [sx,sy]=iso(gx,gy);
-    x.beginPath();x.moveTo(sx,sy+.5);x.lineTo(sx+TW/2,sy+TH/2);x.lineTo(sx,sy+TH-.5);x.lineTo(sx-TW/2,sy+TH/2);x.closePath();x.stroke()}}
 }
 
 UC.render={attach,draw};

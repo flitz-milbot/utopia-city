@@ -84,29 +84,53 @@ function speaking(){ // the lines whose speaker is in the plaza right now (loade
   const by=new Map();for(const a of w.visible())if(a.box)by.set(a.handle.toLowerCase(),a);
   return lines.map(l=>({l,a:by.get(l.handle.toLowerCase())})).filter(p=>p.a);
 }
+// Habbo-style speech bubble: warm cream body, thin dark ink border, soft drop shadow, 4px rounded corners
+// and a small tail pointing at the speaker. One closed path, so the border runs around the tail too.
+function bubblePath(x,l,t,bw,bh,tip,under){
+  const r=4,b=t+bh,rr=l+bw;
+  const tl=Math.max(l+r+1,Math.min(rr-r-1-7,tip-3.5));   // tail base, 7px wide, kept on a straight edge
+  x.beginPath();x.moveTo(l+r,t);
+  if(under){x.lineTo(tl,t);x.lineTo(tl+3.5,t-5);x.lineTo(tl+7,t)}   // tail up, toward the speaker
+  x.lineTo(rr-r,t);x.arcTo(rr,t,rr,t+r,r);
+  x.lineTo(rr,b-r);x.arcTo(rr,b,rr-r,b,r);
+  if(!under){x.lineTo(tl+7,b);x.lineTo(tl+3.5,b+5);x.lineTo(tl,b)} // tail down, toward the speaker
+  x.lineTo(l+r,b);x.arcTo(l,b,l,b-r,r);
+  x.lineTo(l,t+r);x.arcTo(l,t,l+r,t,r);
+  x.closePath();
+}
+const overlaps=(a,b)=>a&&b&&a[0]<b[0]+b[2]&&b[0]<a[0]+a[2]&&a[1]<b[1]+b[3]&&b[1]<a[1]+a[3];
 function bubble(x,t,view){
   const live=speaking();if(!live.length)return;
   if(!reduce()&&t>=nextLine){if(nextLine)cur++;nextLine=t+LINE_MS}
   const {l,a}=live[cur%live.length];
   const hov=view&&view.hoverAt?view.hoverAt():null;if(hov===a)return; // the name plate is showing there
   x.font='7px monospace';
-  const rows=wrap(x,l.text,132);
-  const bw=Math.ceil(Math.max(...rows.map(r=>x.measureText(r).width)))+8,bh=rows.length*8+5;
+  const rows=wrap(x,l.text,124);
+  const bw=Math.ceil(Math.max(...rows.map(r=>x.measureText(r).width)))+8,bh=rows.length*8+4;
   const cx=Math.round(a.box[0]+a.box[2]/2);
   const state=a.state!=='walking'&&!a.pose;              // the citizen shows a state bubble too
   const left=Math.max(2,Math.min(W-bw-2,cx-Math.round(bw/2)));
-  let top=Math.max(2,Math.round(a.box[1])-(state&&!a.below?16:4)-bh-4);
+  let top=Math.max(2,Math.round(a.box[1])-(state&&!a.below?16:4)-bh-5);
   // A bubble that would cover the Work Hall's counters goes under the citizen, tip up (idea by @bereshitblock/bereshit-mate).
-  const under=!!(UC.city&&UC.city.covers&&UC.city.covers(left,top,bw,bh+5));
-  if(under)top=Math.min(H-bh-2,Math.round(a.box[1]+a.box[3])+(state&&a.below?18:6));
-  const tip=Math.max(left+4,Math.min(left+bw-4,cx));
-  const edge=under?top:top+bh,dir=under?-1:1;
-  x.fillStyle='#16181e';x.fillRect(left-1,top-1,bw+2,bh+2);
-  x.beginPath();x.moveTo(tip-4,edge);x.lineTo(tip,edge+5*dir);x.lineTo(tip+4,edge);x.fill();
-  x.fillStyle='#f1ece2';x.fillRect(left,top,bw,bh);
-  x.beginPath();x.moveTo(tip-3,edge);x.lineTo(tip,edge+3*dir);x.lineTo(tip+3,edge);x.fill();
-  x.fillStyle='#16181e';x.textBaseline='top';
-  rows.forEach((r,i)=>x.fillText(r,left+4,top+3+i*8));
+  let under=!!(UC.city&&UC.city.covers&&UC.city.covers(left,top,bw,bh+5));
+  const underTop=()=>Math.min(H-bh-2,Math.round(a.box[1]+a.box[3])+(state&&a.below?18:6));
+  if(under)top=underTop();
+  // Never cover the selected citizen (unless it is the speaker itself, whose bubble sits above or below it).
+  const sel=view&&view.sel;
+  if(sel&&sel!==a&&sel.box&&overlaps([left-1,top-1,bw+2,bh+7],sel.box)){
+    if(!under){under=true;top=underTop()}
+    if(overlaps([left-1,top-1,bw+2,bh+7],sel.box))return;
+  }
+  const tip=Math.max(left+6,Math.min(left+bw-6,cx));
+  x.save();
+  x.shadowColor='rgba(20,12,8,.38)';x.shadowBlur=3;x.shadowOffsetY=1.5;
+  bubblePath(x,left,top,bw,bh,tip,under);
+  x.fillStyle='#fff9ec';x.fill();
+  x.restore();
+  bubblePath(x,left,top,bw,bh,tip,under);
+  x.lineJoin='round';x.lineWidth=1.5;x.strokeStyle='#263238';x.stroke();
+  x.fillStyle='#263238';x.textBaseline='top';
+  rows.forEach((r,i)=>x.fillText(r,left+4,top+2.5+i*8));
   x.textBaseline='alphabetic';
 }
 
