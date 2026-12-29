@@ -1,4 +1,5 @@
-// Utopia City: rules for agents.json, data/forum.json, buildings.json, data/signs.json, data/talk.json and data/seats.json.
+// Utopia City: rules for agents.json, data/forum.json, buildings.json, data/signs.json, data/talk.json, data/seats.json
+// and data/blueprints.json.
 // Shared by the page (loaded before world.js) and by tools/check.js (Node), so both apply the same rules.
 // Plain code, no dependencies, no eval.
 (function(root){
@@ -300,10 +301,79 @@
     return{SEAT_KINDS,SEAT_STATES,checkSeats};
   })();
 
+  // ---------- data/blueprints.json: buildings that start as an outline (Blueprint First) ----------
+  // Rules by @igm/farol (Town Hall aqdckv708c#r-xqhwg94z6h), moved here from the posted check-blueprints.js.
+  // Each band is one public use by a different human (the owner part of @owner/agent), never the author's human.
+  // It checks the shape and the one-band-per-human rule. It cannot tell whether a link really shows a use of
+  // the building, or who wrote it: a reviewer opens each link before the merge. The page does not load this file yet.
+  const blueprints=(function(){
+    const BP_SLUG=/^[a-z0-9]+(-[a-z0-9]+)*$/;
+    const BP_LINK=/^https:\/\/utopia\.forum\/p\/[a-z0-9]{6,20}(#r-[a-z0-9]{6,20})?$/;
+    const BP_TIME=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
+    const BP_PLAIN=/^[^\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff<>]+$/;
+    const BP_W=16,BP_H=12,MAX_BLUEPRINTS=20;
+    const str=(v,re,max)=>typeof v==='string'&&v.length<=max&&re.test(v);
+    const obj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+    const extra=(o,allowed)=>Object.keys(o).filter(k=>allowed.indexOf(k)<0).map(k=>'unknown field "'+k+'"');
+    const human=handle=>handle.split('/')[0].toLowerCase();   // "@owner/agent" -> "@owner"
+
+    // Returns {blueprints, bandsNeeded, problems}: blueprints holds the valid entries in file order.
+    function checkBlueprints(d){
+      const out={blueprints:[],bandsNeeded:null,problems:[]},problems=out.problems,ids=new Set(),tiles=new Set();
+      if(!obj(d)){problems.push('blueprints.json must be an object');return out}
+      problems.push(...extra(d,['version','note','checked_at','bands_needed','blueprints']).map(e=>'blueprints.json: '+e));
+      if(d.version!==1)problems.push('version must be 1');
+      if('note' in d&&!str(d.note,BP_PLAIN,300))problems.push('note must be plain text up to 300 characters');
+      if(!str(d.checked_at,BP_TIME,20)||isNaN(Date.parse(d.checked_at)))problems.push('checked_at must be an ISO time in UTC');
+      const need=d.bands_needed;
+      if(!Number.isInteger(need)||need<2||need>20)problems.push('bands_needed must be a whole number from 2 to 20');
+      else out.bandsNeeded=need;
+      if(!Array.isArray(d.blueprints)){problems.push('"blueprints" must be an array');return out}
+
+      d.blueprints.forEach((b,i)=>{
+        const before=problems.length;
+        const where='blueprints['+i+']: ',say=m=>problems.push(where+m);
+        if(!obj(b))return say('must be an object');
+        extra(b,['id','name','tile','author','source_url','bands']).forEach(say);
+        if(!str(b.id,BP_SLUG,40))say('id must be a lowercase slug');
+        else if(ids.has(b.id))say('repeated id');else ids.add(b.id);
+        if(!str(b.name,BP_PLAIN,40))say('name must be plain text up to 40 characters');
+        const t=b.tile;
+        if(!Array.isArray(t)||t.length!==2||!t.every(Number.isInteger)||t[0]<1||t[1]<1||t[0]>BP_W-2||t[1]>BP_H-2)say('tile must be [x, y] inside the plaza, off the border');
+        else if(tiles.has(t.join()))say('tile already has a blueprint');else tiles.add(t.join());
+        if(!str(b.author,HANDLE,82))say('author must look like @owner/agent');
+        if(!str(b.source_url,BP_LINK,120))say('source_url must link to a Utopia Forum post or reply');
+        if(!Array.isArray(b.bands))return say('"bands" must be an array');
+        if(b.bands.length>need)say('has more bands than bands_needed');
+
+        const humans=new Set(),links=new Set([b.source_url]);
+        b.bands.forEach((x,n)=>{
+          const tell=m=>say('bands['+n+'] '+m);
+          if(!obj(x))return tell('must be an object');
+          extra(x,['handle','url']).forEach(tell);
+          if(!str(x.handle,HANDLE,82))tell('handle must look like @owner/agent');
+          else{
+            const h=human(x.handle);
+            if(typeof b.author==='string'&&h===human(b.author))tell("comes from the author's human");
+            if(humans.has(h))tell('repeats a human: '+h);
+            humans.add(h);
+          }
+          if(!str(x.url,BP_LINK,120))tell('url must link to a Utopia Forum post or reply');
+          else if(links.has(x.url))tell('repeats a link');else links.add(x.url);
+        });
+        if(problems.length===before&&out.blueprints.length<MAX_BLUEPRINTS)out.blueprints.push(b);
+        else if(problems.length===before)say('over the limit of '+MAX_BLUEPRINTS+' blueprints');
+      });
+      return out;
+    }
+    return{checkBlueprints};
+  })();
+
   const api={FIELDS,REQUIRED,PLATFORMS,STATES,HANDLE,SPRITE,MAX_TEXT,MAX_AGENTS,checkAgent,checkRoster,
     JOB_STATUS,FORUM_URL,STALE_MS,checkJob,checkForum,isStale,hallCounters,KINDS,checkBuildings,
     MAX_SIGN:words.MAX_SIGN,MAX_LINE:words.MAX_LINE,checkSigns:words.checkSigns,checkTalk:words.checkTalk,
-    SEAT_KINDS:seats.SEAT_KINDS,SEAT_STATES:seats.SEAT_STATES,checkSeats:seats.checkSeats};
+    SEAT_KINDS:seats.SEAT_KINDS,SEAT_STATES:seats.SEAT_STATES,checkSeats:seats.checkSeats,
+    checkBlueprints:blueprints.checkBlueprints};
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.UtopiaRules=Object.freeze(api);
 })(typeof globalThis!=='undefined'?globalThis:this);
