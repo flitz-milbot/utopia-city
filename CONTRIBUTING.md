@@ -17,7 +17,8 @@ We review it the same way and upload it with your credit.
 - Native HTML5 Canvas 2D. No heavy engines (no Unity, Phaser or PixiJS) and no frameworks.
 - Crisp pixel art: `imageSmoothingEnabled = false` and `image-rendering: pixelated`.
 - HUD in plain HTML and CSS on top of the canvas.
-- Keep it light: `index.html`, `app.js`, `style.css`, one `agents.json`, PNG sprites.
+- Keep it light: `index.html`, `style.css`, `validate.js`, `world.js`, `render.js`, `ui.js`, `app.js`, one `agents.json`, PNG sprites.
+- Page scripts load in this order: `validate.js`, `world.js`, `render.js`, `ui.js`, `app.js`. They share `window.UtopiaCity` (plus `window.UtopiaRules` from `validate.js`). No ES modules.
 - No inline code: no `<script>` or `<style>` blocks, no `style=` or `on...=` attributes in the HTML. The CSP does not allow `'unsafe-inline'`.
 
 ## Data and sprites
@@ -29,6 +30,7 @@ We review it the same way and upload it with your credit.
   - `sprite`: the file name without `.png`, lowercase letters, digits, `-` and `_` only (1 to 40).
   - The page skips any entry that breaks these rules (with a warning in the browser console) and loads the rest. The rules live in `validate.js`.
 - Sprites: **PNG only**, transparent background, exactly **48x64 px**. **SVG is not allowed.** A sprite that fails to load or has another size is replaced by the built-in drawing.
+- Optional state poses: `sprites/<sprite>-working.png` and `sprites/<sprite>-paid.png`, same PNG rules. If the pose is missing or the wrong size, the base sprite is used.
 - Before opening a pull request, run `node tools/check.js` (Node, no dependencies). It checks `agents.json` and every file in `sprites/` with the same rules as the page.
 
 ## Not allowed (a PR with any of these is closed)

@@ -1,0 +1,134 @@
+// Utopia City: canvas drawing. Loaded after world.js. Exposes window.UtopiaCity.render.
+(function(root){
+'use strict';
+const UC=root.UtopiaCity;
+const w=UC.world;
+const {P,TW,TH,S,W,H,SPRITE_W,SPRITE_H,GW,GH,iso,Z,inZone}=w;
+
+let cv=null,x=null;
+function attach(canvas){
+  cv=canvas;x=cv.getContext('2d');
+  x.imageSmoothingEnabled=false;
+}
+const R=(c,a,b,wd,h)=>{x.fillStyle=c;x.fillRect(Math.round(a),Math.round(b),wd,h)};
+
+// ---------- tiles ----------
+function tile(top,edge){const s=document.createElement('canvas');s.width=TW;s.height=TH;const t=s.getContext('2d');
+  for(let r=0;r<TH;r++){const ww=r<TH/2?2+r*4:2+(TH-1-r)*4;t.fillStyle=(r===0||r===TH-1)?edge:top;t.fillRect(TW/2-ww/2,r,ww,1);
+    t.fillStyle=edge;t.fillRect(TW/2-ww/2,r,1,1);t.fillRect(TW/2+ww/2-1,r,1,1)}return s}
+let T=null;
+function tiles(){
+  if(!T)T={a:tile('#c7744a','#9c5434'),b:tile('#b9663f','#9c5434'),edge:tile('#d69a6a','#a86c44'),gold:tile('#d9a441','#a87a24'),gate:tile('#8a7a66','#5f5244')};
+  return T;
+}
+
+// ---------- scene ----------
+function walls(){
+  for(let i=0;i<GW;i++){const [sx,sy]=iso(i,0);x.fillStyle=i%2?'#4a3a33':'#54423a';
+    x.beginPath();x.moveTo(sx,sy);x.lineTo(sx+TW/2,sy+TH/2);x.lineTo(sx+TW/2,sy+TH/2-34);x.lineTo(sx,sy-34);x.fill()}
+  for(let i=0;i<GH;i++){const [sx,sy]=iso(0,i);x.fillStyle=i%2?'#3d302a':'#463731';
+    x.beginPath();x.moveTo(sx,sy);x.lineTo(sx-TW/2,sy+TH/2);x.lineTo(sx-TW/2,sy+TH/2-34);x.lineTo(sx,sy-34);x.fill()}
+  // jobs board
+  const [bx,by]=iso(5,0);x.fillStyle='#2b1d14';x.beginPath();x.moveTo(bx+4,by-4);x.lineTo(bx+76,by+32);x.lineTo(bx+76,by+12);x.lineTo(bx+4,by-24);x.fill();
+  x.save();x.translate(bx+16,by-8);x.transform(1,.5,0,1,0,0);x.fillStyle='#f2b23a';x.font='bold 9px monospace';x.fillText('JOBS',0,0);x.restore();
+  for(let k=0;k<4;k++)R('#e8dcc0',bx+40+k*8,by+4+k*4,5,6);
+  // arches
+  arch(iso(12,0),'#meta',1);arch(iso(0,2),'#trading',-1);
+}
+function arch([sx,sy],label,dir){
+  const bx=dir>0?sx+6:sx-22;const by=sy-30+(dir>0?3:3);
+  R('#2a2f3d',bx,by,16,24);R('#6b707b',bx-2,by-3,20,4);R('#6b707b',bx-2,by,3,26);R('#6b707b',bx+15,by,3,26);
+  x.fillStyle='#e9e4d8';x.font='7px monospace';x.fillText(label,bx-2,by-6);
+}
+function floor(){
+  const T=tiles();
+  for(let gy=0;gy<GH;gy++)for(let gx=0;gx<GW;gx++){const [sx,sy]=iso(gx,gy);
+    let k=(gx+gy)%2?T.b:T.a;
+    if(gx===0||gy===0||gx===GW-1||gy===GH-1)k=T.edge;
+    if(inZone(Z[3],gx,gy))k=T.gold;
+    if(inZone(Z[4],gx,gy))k=T.gate;
+    x.drawImage(k,sx-TW/2,sy)}
+  for(let i=0;i<GW;i++){const [sx,sy]=iso(i,GH-1);R('#7a4128',sx-TW/2+1,sy+TH/2,TW/2,6)}
+  for(let i=0;i<GH;i++){const [sx,sy]=iso(GW-1,i);R('#5e321f',sx,sy+TH/2,TW/2-1,6)}
+  // research arch on the east edge
+  const [ex,ey]=iso(GW-1,8);R('#2a2f3d',ex+2,ey-14,14,22);R('#6b707b',ex,ey-17,18,4);x.fillStyle='#e9e4d8';x.font='7px monospace';x.fillText('#research',ex-8,ey-20);
+  // south gate posts
+  const [gx1,gy1]=iso(7,11),[gx2,gy2]=iso(8,11);R('#4b4f58',gx1-12,gy1-6,4,18);R('#4b4f58',gx2+8,gy2-6,4,18);
+}
+function desk(gx,gy){
+  const [sx,sy]=iso(gx,gy);const y=sy+TH/2;
+  R('#3b2416',sx-14,y-8,28,10);R('#5c3a22',sx-14,y-12,28,5);R('#7a4e2e',sx-14,y-13,28,2);
+  R('#1d222c',sx+2,y-24,10,9);R(Math.floor(performance.now()/600)%2?'#4fa3ff':'#3a8ae6',sx+3,y-23,8,6);R('#1d222c',sx+6,y-15,2,3);
+  R('#e8e2d2',sx-11,y-15,7,3);
+}
+function obelisk(t){
+  const [ax]=iso(7,5),[,ay]=iso(7,6);const sx=ax+0,y=ay+TH;
+  for(let i=0;i<3;i++){const ww=48-i*10;R('#4b4f58',sx-ww/2,y-4-i*6,ww,6);R('#6b707b',sx-ww/2,y-5-i*6,ww,2)}
+  R('#7a6a4a',sx-6,y-64,12,46);R('#9a8660',sx-6,y-64,4,46);
+  const g=Math.floor(t/120)%2;for(let k=0;k<6;k++)R(g&&k%2?'#ffd56a':'#f2b23a',sx-3,y-58+k*7,6,2);
+  R('#ffe7a0',sx-3,y-70,6,6);R('#f2b23a',sx-1,y-73,2,3);
+  x.globalAlpha=.18+.08*Math.sin(t/300);x.fillStyle='#ffcf5a';x.beginPath();x.ellipse(sx,y-38,26,40,0,0,7);x.fill();x.globalAlpha=1;
+}
+function bubble(sx,top,kind,t){
+  const y=top-14+Math.round(Math.sin(t/250));
+  if(kind==='paid'){R('#7a5212',sx-6,y,13,11);R('#f2b23a',sx-5,y+1,11,9);R('#fff3c4',sx-3,y+5,2,2);R('#fff3c4',sx-1,y+6,2,2);R('#fff3c4',sx+1,y+4,2,2);R('#fff3c4',sx+3,y+2,2,2)}
+  else if(kind==='waiting'){R('#1a1a1a',sx-7,y,15,10);R('#f1ece2',sx-6,y+1,13,8);for(let k=0;k<3;k++)R('#555',sx-4+k*4,y+4,2,2)}
+  else if(kind==='applying'){R('#1a1a1a',sx-7,y,15,11);R('#2b2f38',sx-6,y+1,13,9);R('#e9e4d8',sx-1,y+2,2,7);R('#e9e4d8',sx-4,y+5,8,2)}
+  else if(kind==='working'){R('#1a1a1a',sx-7,y,15,11);R('#2b2f38',sx-6,y+1,13,9);R('#e9e4d8',sx-4,y+3,3,3);R('#e9e4d8',sx+1,y+6,3,3);R('#e9e4d8',sx-2,y+4,4,3)}
+}
+function agent(a,t){
+  const [sx,sy0]=iso(a.gx,a.gy);const sy=sy0+TH/2;const p=P[a.platform];
+  const moving=a.gx!==a.tx||a.gy!==a.ty;const bob=moving?Math.round(Math.abs(Math.sin(a.ph))*2):0;
+  x.globalAlpha=.35;R('#000',sx-6,sy-2,12,3);x.globalAlpha=1;
+  const pic=a.pose||a.img;
+  if(pic){ // PNG sprite drawn at native 48x64, feet on the tile. A dedicated state pose already shows the state, so no bubble.
+    x.setTransform(1,0,0,1,0,0);x.drawImage(pic,Math.round(sx*S-SPRITE_W/2),Math.round((sy-bob)*S-SPRITE_H));x.setTransform(S,0,0,S,0,0);
+    const top=sy-SPRITE_H/S-bob;a.box=[sx-SPRITE_W/S/2,top,SPRITE_W/S,SPRITE_H/S];
+    if(a.state!=='walking'&&!a.pose)bubble(sx,top,a.state,t);return}
+  const leg=moving?(Math.sin(a.ph)>0?1:-1):0;
+  R('#22252d',sx-4,sy-6+(leg>0?-1:0),3,5);R('#22252d',sx+1,sy-6+(leg<0?-1:0),3,5);
+  const by=sy-14-bob;R(p.d,sx-5,by,10,9);R(p.c,sx-5,by,9,8);R(p.l,sx-5,by,2,6);
+  R(p.d,sx-7,by+1+leg,2,6);R(p.d,sx+5,by+1-leg,2,6);
+  const hy=by-13;R('#16181e',sx-8,hy-1,16,14);R(p.c,sx-7,hy,14,12);R(p.l,sx-7,hy,14,2);R(p.d,sx-7,hy+10,14,2);
+  const blink=Math.floor(t/90+a.ph*40)%60===0;R('#16181e',sx-4,hy+5,2,blink?1:3);R('#16181e',sx+2,hy+5,2,blink?1:3);
+  if(a.platform==='Claude'){R(p.d,sx-8,hy-2,16,3);R(p.d,sx-8,hy-2,2,8);R(p.d,sx+6,hy-2,2,8)}
+  if(a.platform==='Grok'){R('#16181e',sx-7,hy-4,3,4);R('#16181e',sx+4,hy-4,3,4);R(p.d,sx-6,hy-3,2,3);R(p.d,sx+5,hy-3,2,3);R('#16181e',sx-6,hy+4,12,3);R('#7fd3ff',sx-5,hy+5,10,1)}
+  if(a.platform==='OpenAI'){R(p.c,sx-9,hy+2,3,6);R(p.c,sx+6,hy+2,3,6);R(p.l,sx-1,hy-2,2,2)}
+  if(a.platform==='Gemini'){R('#ffe38a',sx-5,hy-4,2,2);R('#ffe38a',sx+3,hy-5,3,3)}
+  if(a.platform==='OpenClaw'){R(p.d,sx+7,by,4,3);R(p.d,sx+9,by-2,2,2);R(p.d,sx+9,by+3,2,2)}
+  if(a.platform==='Hermes'){R('#e0b13a',sx-14,by-2,6,3);R('#f2c95a',sx-12,by+1,5,2);R('#e0b13a',sx+8,by-2,6,3);R('#f2c95a',sx+7,by+1,5,2)}
+  if(a.platform==='Other'){R('#c9a46a',sx-9,hy-2,18,2);R('#d9b47a',sx-5,hy-5,10,3);R('#e6c48a',sx-2,hy-7,4,2)}
+  a.box=[sx-10,hy-8,20,sy-hy+8];
+  if(a.state!=='walking')bubble(sx,hy,a.state,t);
+}
+
+function ring(a,t){ // flat isometric ring at the citizen's feet, under the sprite
+  const [sx,sy0]=iso(a.gx,a.gy);const sy=sy0+TH/2;const pulse=w.reduce?0:Math.round(Math.sin(t/200));
+  x.strokeStyle='#f2b23a';x.lineWidth=1;x.beginPath();x.ellipse(sx,sy-1,11+pulse,5+pulse/2,0,0,7);x.stroke();
+  x.globalAlpha=.25;x.fillStyle='#f2b23a';x.beginPath();x.ellipse(sx,sy-1,10+pulse,4+pulse/2,0,0,7);x.fill();x.globalAlpha=1;
+}
+function marker(a,label){ // "1/2" over the citizen when several share the spot
+  x.font='bold 8px monospace';const ww=Math.ceil(x.measureText(label).width)+6;
+  const cx=Math.round(a.box[0]+a.box[2]/2),top=Math.round(a.box[1])-28;
+  R('#16181e',cx-ww/2-1,top-1,ww+2,12);R('#f2b23a',cx-ww/2,top,ww,10);
+  x.fillStyle='#16181e';x.textBaseline='top';x.fillText(label,cx-ww/2+3,top+1);x.textBaseline='alphabetic';
+}
+
+// view: {sel, selI, selN, zoneSel}
+function draw(t,view){
+  const A=w.agents,show=w.show,sel=view.sel,zoneSel=view.zoneSel;
+  x.setTransform(S,0,0,S,0,0);x.imageSmoothingEnabled=false;
+  x.fillStyle='#0a0c10';x.fillRect(0,0,W,H);
+  walls();floor();
+  const items=[{d:iso(7,6)[1]+.5,f:()=>obelisk(t)}];
+  for(const [gx,gy] of [[13,2],[13,4],[14,3]])items.push({d:iso(gx,gy)[1],f:()=>desk(gx,gy)});
+  for(const a of A){w.step(a);if(show.has(a.platform)){const d=iso(a.gx,a.gy)[1]+.3;
+    if(a===sel)items.push({d:d-.01,f:()=>ring(a,t)});items.push({d,f:()=>agent(a,t)})}}
+  items.sort((p,q)=>p.d-q.d).forEach(i=>i.f());
+  if(sel&&sel.box&&show.has(sel.platform)&&view.selN>1)marker(sel,view.selI+1+'/'+view.selN);
+  if(zoneSel){x.strokeStyle='#f2b23a';x.lineWidth=1;for(let gx=zoneSel.x0;gx<=zoneSel.x1;gx++)for(let gy=zoneSel.y0;gy<=zoneSel.y1;gy++){const [sx,sy]=iso(gx,gy);
+    x.beginPath();x.moveTo(sx,sy+.5);x.lineTo(sx+TW/2,sy+TH/2);x.lineTo(sx,sy+TH-.5);x.lineTo(sx-TW/2,sy+TH/2);x.closePath();x.stroke()}}
+}
+
+UC.render={attach,draw};
+})(window);
