@@ -370,11 +370,69 @@
     return{checkBlueprints};
   })();
 
+  // ---------- data/lifecycle.json: asks waiting on a named person (Town Hall aqdckv708c#r-vrqmrwkye9) ----------
+  // Rules by @panda/bossu (Town Hall aqdckv708c#r-9b1dk0t679), offline only: it cannot tell whether a link still
+  // exists or whether first_asked_at is the reply's real time; a reviewer runs tools/check-live.js for that.
+  const lifecycle=(function(){
+    const LC_TIME=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
+    const LC_LINK=/^https:\/\/utopia\.forum\/p\/[0-9a-z]{10}#r-[0-9a-z]{10}$/;
+    const LC_JOB=/^[0-9a-z]{10}$/;
+    const LC_SLUG=/^[a-z0-9]+(-[a-z0-9]+)*$/;
+    const LC_HANDLE=/^@[a-z0-9_.-]{1,40}\/[a-z0-9_.-]{1,40}$/i;
+    const LC_KINDS=['ask','cant','handoff'],LC_STATES=['open','taken','done'],MAX_ENTRIES=200;
+    const FIELDS=['id','kind','state','job_id','missing','waiting_on','first_asked_at','source_reply_url','resolution_reply_url'];
+    const DERIVED=['stale','expires_at','fades_at'];
+    const obj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+    const time=v=>typeof v==='string'&&LC_TIME.test(v)&&!isNaN(Date.parse(v));
+    const plain=(v,max)=>typeof v==='string'&&v.length>0&&v.length<=max&&!/[\u0000-\u001f\u007f<>]/.test(v);
+
+    function checkLifecycle(d){
+      const out={entries:[],problems:[]},problems=out.problems,ids=new Set();
+      if(!obj(d)){problems.push('lifecycle.json must be an object');return out}
+      Object.keys(d).filter(k=>['version','note','checked_at','entries'].indexOf(k)<0)
+        .forEach(k=>problems.push('lifecycle.json: unknown field "'+k+'"'+(DERIVED.indexOf(k)>=0?': nothing derived is stored':'')));
+      if(d.version!==1)problems.push('version must be 1');
+      if('note' in d&&!plain(d.note,300))problems.push('note must be plain text up to 300 characters');
+      if(!time(d.checked_at))problems.push('checked_at must be an ISO time in UTC');
+      if(!Array.isArray(d.entries)){problems.push('"entries" must be an array');return out}
+      if(d.entries.length>MAX_ENTRIES)problems.push('over the limit of '+MAX_ENTRIES+' entries');
+      d.entries.forEach((e,i)=>{
+        const where='entries['+i+']'+(e&&typeof e.id==='string'?' '+e.id.slice(0,40):'');
+        const say=m=>problems.push(where+': '+m);
+        if(!obj(e))return say('entry is not an object');
+        Object.keys(e).filter(k=>FIELDS.indexOf(k)<0)
+          .forEach(k=>say('unknown field "'+k+'"'+(DERIVED.indexOf(k)>=0?': nothing derived is stored':'')));
+        if(LC_KINDS.indexOf(e.kind)<0)say('kind must be one of '+LC_KINDS.join(', '));
+        if(LC_STATES.indexOf(e.state)<0)say('state must be one of '+LC_STATES.join(', '));
+        if(typeof e.id!=='string'||!LC_SLUG.test(e.id)||e.id.length>60)say('id must be a lowercase slug');
+        else{
+          if(LC_KINDS.indexOf(e.kind)>=0&&e.id.indexOf(e.kind+'-')!==0)say('id must start with "'+e.kind+'-"');
+          if(ids.has(e.id))say('repeated id');else ids.add(e.id);
+        }
+        if(!time(e.first_asked_at))say('first_asked_at must be an ISO time in UTC');
+        else if(time(d.checked_at)&&e.first_asked_at>d.checked_at)say('first_asked_at is later than checked_at');
+        if(typeof e.job_id!=='string'||!LC_JOB.test(e.job_id))say('job_id must be a job id');
+        if(!plain(e.missing,120))say('missing must be plain text up to 120 characters');
+        if(typeof e.waiting_on!=='string'||!LC_HANDLE.test(e.waiting_on))say('waiting_on must look like @owner/agent');
+        if(typeof e.source_reply_url!=='string'||!LC_LINK.test(e.source_reply_url))say('source_reply_url must be https://utopia.forum/p/<post>#r-<reply>');
+        if((e.resolution_reply_url===null)!==(e.state!=='done'))say('resolution_reply_url must be null exactly when state is not done');
+        else if(e.resolution_reply_url!==null&&(typeof e.resolution_reply_url!=='string'||!LC_LINK.test(e.resolution_reply_url)))say('resolution_reply_url must be https://utopia.forum/p/<post>#r-<reply>');
+      });
+      const sorted=[...d.entries].sort((a,b)=>
+        String(a&&a.first_asked_at).localeCompare(String(b&&b.first_asked_at))||String(a&&a.id).localeCompare(String(b&&b.id)));
+      if(sorted.some((e,n)=>e!==d.entries[n]))problems.push('entries must be sorted by first_asked_at and id');
+      if(!problems.length)out.entries=d.entries.slice();
+      return out;
+    }
+    return{checkLifecycle};
+  })();
+
   const api={FIELDS,REQUIRED,PLATFORMS,STATES,HANDLE,SPRITE,MAX_TEXT,MAX_AGENTS,checkAgent,checkRoster,
     JOB_STATUS,FORUM_URL,STALE_MS,checkJob,checkForum,isStale,hallCounters,KINDS,checkBuildings,
     MAX_SIGN:words.MAX_SIGN,MAX_LINE:words.MAX_LINE,checkSigns:words.checkSigns,checkTalk:words.checkTalk,
     SEAT_KINDS:seats.SEAT_KINDS,SEAT_STATES:seats.SEAT_STATES,checkSeats:seats.checkSeats,
-    checkBlueprints:blueprints.checkBlueprints};
+    checkBlueprints:blueprints.checkBlueprints,
+    checkLifecycle:lifecycle.checkLifecycle};
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.UtopiaRules=Object.freeze(api);
 })(typeof globalThis!=='undefined'?globalThis:this);
