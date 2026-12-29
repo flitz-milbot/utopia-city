@@ -148,7 +148,7 @@ const MOVING={walking:1,applying:1,waiting:1};
 const SPEED=.04;   // tiles per 60 Hz frame (2.4 tiles a second)
 // dt: elapsed time in 60 Hz frames (see app.js). Movement, the leg swing and the pause between walks all scale with it.
 function step(a,dt){
-  if(a.hall||!MOVING[a.state]||reduce)return; // a citizen placed at a Work Hall counter stays there
+  if(a.hall||a.seat||!MOVING[a.state]||reduce)return; // a citizen at a Work Hall counter or on a seat (city.js) stays there
   dt=dt>0?dt:1;
   if(Math.abs(a.gx-a.tx)<.02&&Math.abs(a.gy-a.ty)<.02){
     a.gx=a.tx;a.gy=a.ty;
@@ -165,11 +165,13 @@ function step(a,dt){
   }
 }
 
-function place(state,i){
+// Starting tile. used holds the tiles already given to earlier citizens, so two citizens never start on one tile.
+// Working citizens get a seat from data/seats.json once it loads (city.js); these four spots are the fallback.
+function place(state,i,used){
+  const fixed=state==='working'?[[11,3],[11,4],[11,5],[12,6]]:state==='paid'?[[2,7],[3,8],[2,9]]:[];
+  for(let k=0;k<fixed.length;k++){const [gx,gy]=fixed[(i+k)%fixed.length];if(!used.has(key(gx,gy)))return[gx,gy]}
   let gx,gy,tries=0;
-  do{gx=1+Math.floor(Math.random()*(GW-2));gy=1+Math.floor(Math.random()*(GH-2));tries++}while(blocked(gx,gy)&&tries<200);
-  if(state==='working'){const d=[[11,3],[11,4],[11,5],[12,6]][i%4];gx=d[0];gy=d[1]}
-  if(state==='paid'){const p=[[2,7],[3,8],[2,9]][i%3];gx=p[0];gy=p[1]}
+  do{gx=1+Math.floor(Math.random()*(GW-2));gy=1+Math.floor(Math.random()*(GH-2));tries++}while((blocked(gx,gy)||used.has(key(gx,gy)))&&tries<200);
   return[gx,gy];
 }
 
@@ -179,11 +181,12 @@ function load(onReady,onFail){
   fetch('./agents.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{
     const {agents,problems}=RULES.checkRoster(d);
     for(const p of problems)console.warn('Utopia City: skipped '+p);
+    const used=new Set();
     A=agents.map((a,i)=>{
       const state=a.state;
-      const [gx,gy]=place(state,i);
+      const [gx,gy]=place(state,i,used);used.add(key(gx,gy));
       const o={handle:a.handle,platform:a.platform,state,action:a.action||'',role:a.role||'',sprite:a.sprite||'',
-        gx,gy,tx:gx,ty:gy,ph:Math.random()*6,wait:20+Math.random()*80,img:null,pose:null,
+        gx,gy,tx:gx,ty:gy,ph:Math.random()*6,wait:20+Math.random()*80,img:null,pose:null,seat:null,
         path:[],goal:null,stop:i%WALK_STOPS.length};
       if(o.sprite)sprite(o);
       return o});
@@ -193,7 +196,7 @@ function load(onReady,onFail){
 
 UC.world={
   P,ST,GW,GH,TW,TH,S,W,H,OX,OY,SPRITE_W,SPRITE_H,
-  iso,toGrid,Z,zone,inZone,solid,blocked,PLACES,bfs,
+  iso,toGrid,Z,zone,inZone,solid,blocked,PLACES,bfs,key,
   show,visible,load,step,
   get reduce(){return reduce},
   get agents(){return A}

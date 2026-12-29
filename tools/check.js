@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Utopia City: checks agents.json, the sprites, the page scripts, data/forum.json and buildings.json
+// Utopia City: checks agents.json, the sprites, the page scripts, data/forum.json, buildings.json and data/seats.json
 // with the same rules the page uses (validate.js).
 // No dependencies. Run from the repo root:  node tools/check.js
 // Exits with 1 when something must be fixed before a pull request is merged.
@@ -116,8 +116,22 @@ if(forum){
   console.log('forum.json: '+c.map(k=>k.label+' '+k.count).join(', ')+'; '+r.payments.length+' verified payments');
 }
 const builds=readJSON('buildings.json');
+let buildingTiles=new Set();
 if(builds){const r=rules.checkBuildings(builds);for(const p of r.problems)errors.push('buildings.json '+p);
+  for(const b of r.buildings)for(let gx=b.x0;gx<=b.x1;gx++)for(let gy=b.y0;gy<=b.y1;gy++)buildingTiles.add(gx+','+gy);
   console.log('buildings.json: '+r.buildings.map(b=>b.id).join(', '))}
+
+// 7. data/seats.json (benches, stools and desks). A seat on a building tile would be skipped by the page, so it is an error here.
+const seatData=readJSON('data/seats.json');
+if(seatData){
+  const r=rules.checkSeats(seatData);
+  for(const p of r.problems)errors.push('data/seats.json '+p);
+  for(const st of r.seats)if(buildingTiles.has(st.gx+','+st.gy))errors.push('data/seats.json '+st.id+': tile '+st.gx+','+st.gy+' is taken by a building in buildings.json');
+  const n=k=>r.seats.filter(st=>st.state===k).length;
+  console.log('seats.json: '+r.seats.length+' seats ('+n('waiting')+' for waiting, '+n('working')+' for working)');
+  const want=k=>agents.filter(a=>a.state===k).length;
+  for(const k of rules.SEAT_STATES)if(want(k)>n(k))notes.push(want(k)+' '+k+' citizens and '+n(k)+' '+k+' seats: the rest keep their old spots');
+}
 
 for(const n of notes)console.log('note: '+n);
 for(const e of errors)console.log('error: '+e);

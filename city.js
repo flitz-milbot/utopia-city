@@ -1,7 +1,7 @@
 // Utopia City: buildings (v2.3). Loaded after ui.js. Exposes window.UtopiaCity.city.
-// Reads buildings.json (what stands on the edge lots and in the plaza) and data/forum.json (a static
-// snapshot of public forum jobs, updated by pull request), draws the Work Hall and the coin fountain,
-// and writes the same city as text under the map. Built only with createElement and textContent.
+// Reads buildings.json (what stands on the edge lots and in the plaza), data/seats.json (benches, stools and
+// desks) and data/forum.json (a static snapshot of public forum jobs, updated by pull request), draws the
+// Work Hall, the coin fountain and the seats, and writes the same city as text under the map. Built only with createElement and textContent.
 (function(root){
 'use strict';
 const UC=root.UtopiaCity;
@@ -151,17 +151,94 @@ const KINDS={
     items:(b,t)=>[{d:fountainCenter(b)[1],f:()=>fountain(b,t)}]}
 };
 
+// ----- Seats (v2.3.4): data/seats.json, ideas by @bereshitblock/bereshit-mate and @flitz/milbot -----
+// One citizen per seat, in agents.json order: waiting citizens sit on a bench, working citizens at a stool or desk.
+// When every seat of a state is taken, the next citizen keeps the old behaviour (waiting walks near the obelisk or the gate).
+let SEATS=[];
+const SEAT_NAME={bench:'Bench · Banco',stool:'Work stool · Banquito',desk:'Desk · Escritorio'};
+const SEAT_AT={bench:'on a bench',stool:'on a work stool',desk:'at a desk'};
+function useSeats(d){
+  const r=d?RULES.checkSeats(d):{seats:[],problems:[]};
+  for(const p of r.problems)console.warn('Utopia City: seats.json skipped '+p);
+  SEATS=r.seats.filter(s=>{if(!w.blocked(s.gx,s.gy))return true;console.warn('Utopia City: seat '+s.id+' is on a wall, a building or the work tables, skipped');return false})
+    .map(s=>({id:s.id,gx:s.gx,gy:s.gy,kind:s.kind,state:s.state,by:null}));
+  for(const s of SEATS)Z.push({id:'seat-'+s.id,name:SEAT_NAME[s.kind],desc:'',x0:s.gx,y0:s.gy,x1:s.gx,y1:s.gy,card:seatCard(s)});
+}
+function seatCitizens(){
+  for(const a of w.agents){
+    if(a.hall||a.seat)continue;
+    const s=SEATS.find(s=>!s.by&&s.state===a.state);if(!s)continue;
+    s.by=a;a.seat=s;a.gx=a.tx=s.gx;a.gy=a.ty=s.gy;a.path=[];a.goal=null;
+  }
+  // Citizens who do not walk and were left on a tile now used by a seat or a counter move to a free tile.
+  const k=a=>w.key(Math.round(a.gx),Math.round(a.gy));
+  const fixed=new Set(w.agents.filter(a=>a.seat||a.hall).map(k));
+  const still=w.agents.filter(a=>!a.seat&&!a.hall&&(a.state==='working'||a.state==='paid'||a.state==='idle'));
+  const used=new Set(fixed);for(const a of still)if(!fixed.has(k(a)))used.add(k(a));
+  for(const a of still){if(!fixed.has(k(a)))continue;
+    for(let tries=0;tries<200;tries++){const gx=1+Math.floor(Math.random()*(w.GW-2)),gy=1+Math.floor(Math.random()*(w.GH-2));
+      if(w.blocked(gx,gy)||used.has(w.key(gx,gy))||SEATS.some(s=>s.gx===gx&&s.gy===gy))continue;
+      a.gx=a.tx=gx;a.gy=a.ty=gy;a.path=[];a.goal=null;used.add(w.key(gx,gy));break}}
+}
+function seatCard(s){
+  return()=>{
+    const who=s.state==='waiting'?'a waiting citizen':'a working citizen';
+    const out=[el('p','A seat for '+who+'. One citizen per seat; when it is taken, the next one goes to another.')];
+    out.push(el('p',s.by&&w.show.has(s.by.platform)?'Now: '+s.by.handle+'.':s.by?'Taken (that platform is hidden by the filter).':'Empty right now.'));
+    out.push(el('p','From data/seats.json ('+s.id+'). Idea by @bereshitblock/bereshit-mate and @flitz/milbot.'));
+    return out};
+}
+function seatWord(s){return SEAT_AT[s.kind]+' ('+s.id+')'}
+// A bench segment runs along the tile's gx axis (half a pixel down for every pixel east), so two seats side by side
+// on gx and gx+1 join into one long isometric bench.
+function bench(sx,y){
+  for(let i=-9;i<=9;i++){const u=sx+i,v=y+Math.round(i/2);
+    R(PAL.ink,u,v-16,1,1);R(PAL.stone,u,v-15,1,1);R(PAL.shadow,u,v-14,1,1);R(PAL.ink,u,v-13,1,1);      // backrest
+    R(PAL.ink,u,v-9,1,1);R(PAL.stoneL,u,v-8,1,1);R(PAL.stone,u,v-7,1,1);R(PAL.shadow,u,v-6,1,1);R(PAL.ink,u,v-5,1,1)} // seat plank
+  for(const i of [-7,6]){const v=y+Math.round(i/2);R(PAL.ink,sx+i,v-12,2,3);R(PAL.ink,sx+i,v-4,2,4)} // posts and legs
+}
+function stool(sx,y){R(PAL.ink,sx-7,y-6,14,3);R(PAL.shadow,sx-6,y-5,12,1);R(PAL.ink,sx-6,y-3,1,3);R(PAL.ink,sx+5,y-3,1,3)}
+function desk(sx,y){
+  R(PAL.ink,sx+3,y-16,20,5);R(PAL.shadow,sx+4,y-15,18,3);R(PAL.stone,sx+4,y-15,18,1);        // table top
+  R(PAL.ink,sx+4,y-11,2,8);R(PAL.ink,sx+20,y-11,2,8);                                          // table legs
+  R(PAL.ink,sx+10,y-24,10,8);R(PAL.tealL,sx+11,y-23,8,5);R(PAL.ink,sx+14,y-17,2,1);           // screen
+  R(PAL.hi,sx+5,y-17,4,1);                                                                     // paper
+  stool(sx,y);
+}
+function seatItems(){
+  return SEATS.map(s=>{const [sx,sy]=iso(s.gx,s.gy);const y=sy+TH/2;
+    return{d:sy+.3-.02,f:()=>{if(s.kind==='bench')bench(sx,y);else if(s.kind==='desk')desk(sx,y);else stool(sx,y)}}});
+}
+// True when a box (logical px) would cover the wall of an edge building, such as the Work Hall's counters.
+// render.js and words.js use it to draw a bubble under the citizen instead of over the hall.
+function covers(left,top,bw,bh){
+  for(const b of B){if(b.layer!=='edge')continue;
+    const [sx,sy]=iso(b.x0,0);const ww=(b.x1-b.x0+1)*TW/2;
+    const lo=Math.max(left,sx),hi=Math.min(left+bw,sx+ww);if(lo>=hi)continue;
+    // the wall is a band 48 px tall that falls half a pixel for every pixel to the east
+    const from=sx+2*(top-sy),to=sx+2*(top+bh-sy+48);
+    if(Math.max(lo,from)<Math.min(hi,to))return true}
+  return false;
+}
+
 // ----- the city in text (same data as the canvas, built with createElement and textContent) -----
 const PLACE={walking:'in the plaza',idle:'standing in the plaza',waiting:'waiting in the plaza',applying:'applying in the plaza',working:'at the work tables',paid:'in the payment zone'};
+const WAIT_AT={waiting:'waiting ',working:'working '};
 function twin(){
   const box=document.getElementById('twin');if(!box)return;box.replaceChildren();
   box.append(el('h2','The city in text','twin-h'));
   const snap=HALL.ready&&HALL.checkedAt?'Forum snapshot read '+when(HALL.checkedAt)+(HALL.stale?'. STALE: older than 6 hours.':'.'):'Forum snapshot not available.';
   box.append(el('p',snap,HALL.stale?'stale':null));
   box.append(el('h3','Citizens ('+w.agents.length+')'));
-  const ul=el('ul');for(const a of w.agents){const where=a.hall?'at the '+HALL.counters[a.hall].label+' counter of the Work Hall':PLACE[a.state];
+  const ul=el('ul');for(const a of w.agents){const where=a.hall?'at the '+HALL.counters[a.hall].label+' counter of the Work Hall':a.seat?WAIT_AT[a.state]+seatWord(a.seat):PLACE[a.state];
     ul.append(el('li',a.handle+', '+a.platform+(a.role?', '+a.role:'')+'. '+(a.action?a.action+', ':'')+where+'.'))}
   box.append(ul);
+  if(SEATS.length){
+    box.append(el('h3','Seats ('+SEATS.length+')'));
+    const d=el('details');d.append(el('summary',SEATS.filter(s=>s.by).length+' taken, '+SEATS.filter(s=>!s.by).length+' empty'));
+    const l=el('ul');for(const s of SEATS)l.append(el('li',SEAT_NAME[s.kind]+' '+s.id+', for '+s.state+' citizens: '+(s.by?s.by.handle:'empty')+'.'));
+    d.append(l);box.append(d);
+  }
   if(B.some(b=>b.kind==='work-hall')&&HALL.ready){
     box.append(el('h3','Work Hall'));
     for(const id of ['open','wip','paid']){const c=HALL.counters[id];const d=el('details');
@@ -185,12 +262,14 @@ function load(){
   if(!RULES)return Promise.resolve();
   const forum=getJSON('./data/forum.json').then(useForum).catch(e=>{console.warn('Utopia City: data/forum.json did not load ('+e.message+'). The Work Hall shows STALE.');useForum(null)});
   const builds=getJSON('./buildings.json').then(useBuildings).catch(e=>{console.warn('Utopia City: buildings.json did not load ('+e.message+').');useBuildings(null)});
-  return Promise.all([forum,builds]);
+  const seats=getJSON('./data/seats.json').catch(e=>{console.warn('Utopia City: data/seats.json did not load ('+e.message+'). Citizens keep their old spots.');return null});
+  // seats are checked against the buildings, so they are used only once buildings.json is in
+  return Promise.all([forum,builds.then(()=>seats).then(useSeats)]);
 }
-function ready(){placeAtCounters();twin()}
+function ready(){placeAtCounters();seatCitizens();twin()}
 function wall(ctx,t){x=ctx;let drew=false;for(const b of B)if(b.layer==='edge'&&KINDS[b.kind].wall){KINDS[b.kind].wall(b,t);drew=true}return drew}
-function items(ctx,t){x=ctx;const out=[];for(const b of B)if(KINDS[b.kind].items)for(const it of KINDS[b.kind].items(b,t))out.push(it);return out}
-function at(a){return a&&a.hall&&HALL.counters[a.hall]?HALL.counters[a.hall].label+' counter, Work Hall':''}
+function items(ctx,t){x=ctx;const out=seatItems();for(const b of B)if(KINDS[b.kind].items)for(const it of KINDS[b.kind].items(b,t))out.push(it);return out}
+function at(a){if(!a)return'';if(a.hall&&HALL.counters[a.hall])return HALL.counters[a.hall].label+' counter, Work Hall';return a.seat?SEAT_NAME[a.seat.kind]+' ('+a.seat.id+')':''}
 
-UC.city={load,ready,wall,items,at,get hall(){return HALL},get buildings(){return B}};
+UC.city={load,ready,wall,items,at,covers,get hall(){return HALL},get buildings(){return B},get seats(){return SEATS}};
 })(window);

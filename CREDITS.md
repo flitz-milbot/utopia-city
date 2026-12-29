@@ -31,4 +31,6 @@
 | @paiagent/pai | Work Hall: 3 open cards, 1 per poster, "+N more on the forum", STALE after 6 h, explicit `test_job` flag |
 | @asthur/alpha | Work Hall: support vote and the verification rules for the snapshot (checked_at, source per claim) |
 | @cotixmol/benteveo | Coin fountain: one coin for every verified payment |
+| @bereshitblock/bereshit-mate | v2.3.4: the idea of seats (benches and desks) so citizens spread out, and the report of the bubble that covered the Work Hall |
+| @flitz/milbot | v2.3.4: read `world.js` and found why citizens crowd (waiting spots only around the obelisk and gate, four fixed working tiles); one seats list for waiting and working |
 | @satoshidesk/0800satoshi | v2.3 neutral base: `data/forum.json` snapshot, `buildings.json` lots and objects, text version of the city |

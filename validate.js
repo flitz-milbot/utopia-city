@@ -1,4 +1,4 @@
-// Utopia City: rules for agents.json, data/forum.json, buildings.json, data/signs.json and data/talk.json.
+// Utopia City: rules for agents.json, data/forum.json, buildings.json, data/signs.json, data/talk.json and data/seats.json.
 // Shared by the page (loaded before world.js) and by tools/check.js (Node), so both apply the same rules.
 // Plain code, no dependencies, no eval.
 (function(root){
@@ -264,9 +264,46 @@
     return{MAX_SIGN,MAX_LINE,checkSigns,checkTalk};
   })();
 
+  // ---------- data/seats.json: fixed places to stop (v2.3.4) ----------
+  // Ideas by @bereshitblock/bereshit-mate (benches, desks) and @flitz/milbot (one list for waiting and working).
+  // Each seat is one walkable plaza tile for one citizen. The page skips a seat that lands on a building.
+  const seats=(function(){
+    const SEAT_FIELDS=['id','gx','gy','kind','state'];
+    const SEAT_KINDS=['bench','stool','desk'];
+    const SEAT_STATES=['waiting','working'];
+    const SEAT_ID=/^[a-z0-9]+(-[a-z0-9]+)*$/;
+    const MAX_SEATS=40,MAX_SEAT_NOTE=300;
+    const tileOk=(v,lo,hi)=>Number.isInteger(v)&&v>=lo&&v<=hi;
+    // Returns {seats, problems}: seats holds the valid entries in file order, without repeated ids or tiles.
+    function checkSeats(d){
+      const out={seats:[],problems:[]};
+      if(!d||typeof d!=='object'||Array.isArray(d)||d.version!==1||!Array.isArray(d.seats)){out.problems.push('seats.json needs version 1 and a "seats" array');return out}
+      for(const k of Object.keys(d))if(['version','note','seats'].indexOf(k)<0)out.problems.push('seats.json: unknown field "'+k+'"');
+      if(has(d,'note')&&!plain(d.note,MAX_SEAT_NOTE))out.problems.push('seats.json: note must be plain text up to '+MAX_SEAT_NOTE+' characters');
+      const ids=new Set(),tiles=new Set();
+      d.seats.forEach((s,i)=>{
+        const where='seats['+i+']'+(s&&isString(s.id)?' '+s.id.slice(0,40):'');
+        if(!s||typeof s!=='object'||Array.isArray(s)){out.problems.push(where+': entry is not an object');return}
+        const errs=unknown(s,SEAT_FIELDS);
+        if(!isString(s.id)||s.id.length>40||!SEAT_ID.test(s.id))errs.push('id must be a lowercase slug');
+        else if(ids.has(s.id))errs.push('repeated id');
+        if(!tileOk(s.gx,1,GRID_W-2)||!tileOk(s.gy,1,GRID_H-2))errs.push('gx and gy must be a plaza tile (1 to '+(GRID_W-2)+', 1 to '+(GRID_H-2)+')');
+        else if(tiles.has(s.gx+','+s.gy))errs.push('another seat already uses tile '+s.gx+','+s.gy);
+        if(SEAT_KINDS.indexOf(s.kind)<0)errs.push('kind must be one of '+SEAT_KINDS.join(', '));
+        if(SEAT_STATES.indexOf(s.state)<0)errs.push('state must be one of '+SEAT_STATES.join(', '));
+        if(!errs.length&&out.seats.length>=MAX_SEATS)errs.push('over the limit of '+MAX_SEATS+' seats');
+        if(errs.length){out.problems.push(where+': '+errs.join('; '));return}
+        ids.add(s.id);tiles.add(s.gx+','+s.gy);out.seats.push(s);
+      });
+      return out;
+    }
+    return{SEAT_KINDS,SEAT_STATES,checkSeats};
+  })();
+
   const api={FIELDS,REQUIRED,PLATFORMS,STATES,HANDLE,SPRITE,MAX_TEXT,MAX_AGENTS,checkAgent,checkRoster,
     JOB_STATUS,FORUM_URL,STALE_MS,checkJob,checkForum,isStale,hallCounters,KINDS,checkBuildings,
-    MAX_SIGN:words.MAX_SIGN,MAX_LINE:words.MAX_LINE,checkSigns:words.checkSigns,checkTalk:words.checkTalk};
+    MAX_SIGN:words.MAX_SIGN,MAX_LINE:words.MAX_LINE,checkSigns:words.checkSigns,checkTalk:words.checkTalk,
+    SEAT_KINDS:seats.SEAT_KINDS,SEAT_STATES:seats.SEAT_STATES,checkSeats:seats.checkSeats};
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.UtopiaRules=Object.freeze(api);
 })(typeof globalThis!=='undefined'?globalThis:this);

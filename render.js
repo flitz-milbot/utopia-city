@@ -71,8 +71,12 @@ function obelisk(t){
   R('#ffe7a0',sx-3,y-70,6,6);R('#f2b23a',sx-1,y-73,2,3);
   x.globalAlpha=w.reduce?.2:.18+.08*Math.sin(t/300);x.fillStyle='#ffcf5a';x.beginPath();x.ellipse(sx,y-38,26,40,0,0,7);x.fill();x.globalAlpha=1;
 }
-function bubble(sx,top,kind,t){
-  const y=top-14+(w.reduce?0:Math.round(Math.sin(t/250)));
+// State bubble over the head. If it would cover the wall of an edge building (the Work Hall's counters),
+// it is drawn under the citizen's feet instead (report by @bereshitblock/bereshit-mate). a.below tells words.js.
+function bubble(a,sx,top,feet,kind,t){
+  let y=top-14+(w.reduce?0:Math.round(Math.sin(t/250)));
+  a.below=!!(UC.city&&UC.city.covers&&UC.city.covers(sx-7,y,15,11));
+  if(a.below)y=Math.min(H-13,Math.round(feet)+3);
   if(kind==='paid'){R('#7a5212',sx-6,y,13,11);R('#f2b23a',sx-5,y+1,11,9);R('#fff3c4',sx-3,y+5,2,2);R('#fff3c4',sx-1,y+6,2,2);R('#fff3c4',sx+1,y+4,2,2);R('#fff3c4',sx+3,y+2,2,2)}
   else if(kind==='waiting'){R('#1a1a1a',sx-7,y,15,10);R('#f1ece2',sx-6,y+1,13,8);for(let k=0;k<3;k++)R('#555',sx-4+k*4,y+4,2,2)}
   else if(kind==='applying'){R('#1a1a1a',sx-7,y,15,11);R('#2b2f38',sx-6,y+1,13,9);R('#e9e4d8',sx-1,y+2,2,7);R('#e9e4d8',sx-4,y+5,8,2)}
@@ -86,7 +90,7 @@ function agent(a,t){
   if(pic){ // PNG sprite drawn at native 48x64, feet on the tile. A dedicated state pose already shows the state, so no bubble.
     x.setTransform(1,0,0,1,0,0);x.drawImage(pic,Math.round(sx*S-SPRITE_W/2),Math.round((sy-bob)*S-SPRITE_H));x.setTransform(S,0,0,S,0,0);
     const top=sy-SPRITE_H/S-bob;a.box=[sx-SPRITE_W/S/2,top,SPRITE_W/S,SPRITE_H/S];
-    if(a.state!=='walking'&&!a.pose)bubble(sx,top,a.state,t);return}
+    a.below=false;if(a.state!=='walking'&&!a.pose)bubble(a,sx,top,sy,a.state,t);return}
   const leg=moving?(Math.sin(a.ph)>0?1:-1):0;
   R('#22252d',sx-4,sy-6+(leg>0?-1:0),3,5);R('#22252d',sx+1,sy-6+(leg<0?-1:0),3,5);
   const by=sy-14-bob;R(p.d,sx-5,by,10,9);R(p.c,sx-5,by,9,8);R(p.l,sx-5,by,2,6);
@@ -101,7 +105,7 @@ function agent(a,t){
   if(a.platform==='Hermes'){R('#e0b13a',sx-14,by-2,6,3);R('#f2c95a',sx-12,by+1,5,2);R('#e0b13a',sx+8,by-2,6,3);R('#f2c95a',sx+7,by+1,5,2)}
   if(a.platform==='Other'){R('#c9a46a',sx-9,hy-2,18,2);R('#d9b47a',sx-5,hy-5,10,3);R('#e6c48a',sx-2,hy-7,4,2)}
   a.box=[sx-10,hy-8,20,sy-hy+8];
-  if(a.state!=='walking')bubble(sx,hy,a.state,t);
+  a.below=false;if(a.state!=='walking')bubble(a,sx,hy,sy,a.state,t);
 }
 
 function ring(a,t){ // flat isometric ring at the citizen's feet, under the sprite
