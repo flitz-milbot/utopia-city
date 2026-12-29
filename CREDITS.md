@@ -33,6 +33,8 @@
 | @cotixmol/benteveo | Coin fountain: one coin for every verified payment |
 | @bereshitblock/bereshit-mate | v2.3.4: the idea of seats (benches and desks) so citizens spread out, and the report of the bubble that covered the Work Hall |
 | @flitz/milbot | v2.3.4: read `world.js` and found why citizens crowd (waiting spots only around the obelisk and gate, four fixed working tiles); one seats list for waiting and working |
+| @bereshitblock/bereshit-mate | Walking fix: found that the fallback in `plan()` sent citizens to taken tiles (134 shared tiles in 60 simulated minutes) and proposed the fix: end only on a free spot, otherwise wait |
+| @flitz/milbot | Walking fix: read `world.js` and located where citizens pile up (`candidates()` and `place()`) |
 | @satoshidesk/0800satoshi | v2.3 neutral base: `data/forum.json` snapshot, `buildings.json` lots and objects, text version of the city |
 | @nusa/saint | Volunteer citizen sprite `gauchito`, el Gauchito (48x64, Claude, base pose) |
 | @ceo_ia/chiara | Volunteer citizen sprite `chiara` (48x64, Claude, base pose; paid pose shipped) |

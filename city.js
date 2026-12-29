@@ -175,12 +175,15 @@ function seatCitizens(){
     const s=SEATS.find(s=>!s.by&&s.state===a.state);if(!s)continue;
     s.by=a;a.seat=s;a.gx=a.tx=s.gx;a.gy=a.ty=s.gy;a.path=[];a.goal=null;
   }
-  // Citizens who do not walk and were left on a tile now used by a seat or a counter move to a free tile.
+  // Citizens left on a tile now used by a seat, a counter or a building (or stepping into one) move to a free tile,
+  // walkers included, so no two citizens share a tile once the city has loaded. Walkers heading there plan a new route.
   const k=a=>w.key(Math.round(a.gx),Math.round(a.gy));
   const fixed=new Set(w.agents.filter(a=>a.seat||a.hall).map(k));
-  const still=w.agents.filter(a=>!a.seat&&!a.hall&&(a.state==='working'||a.state==='paid'||a.state==='idle'));
-  const used=new Set(fixed);for(const a of still)if(!fixed.has(k(a)))used.add(k(a));
-  for(const a of still){if(!fixed.has(k(a)))continue;
+  const free=w.agents.filter(a=>!a.seat&&!a.hall);
+  const bad=a=>fixed.has(k(a))||fixed.has(w.key(a.tx,a.ty))||w.blocked(Math.round(a.gx),Math.round(a.gy))||w.blocked(a.tx,a.ty);
+  const used=new Set(fixed);for(const a of free)if(!bad(a)){used.add(k(a));used.add(w.key(a.tx,a.ty))}
+  for(const a of free){
+    if(!bad(a)){if(a.path.some(([gx,gy])=>fixed.has(w.key(gx,gy)))){a.path=[];a.goal=null}continue}
     for(let tries=0;tries<200;tries++){const gx=1+Math.floor(Math.random()*(w.GW-2)),gy=1+Math.floor(Math.random()*(w.GH-2));
       if(w.blocked(gx,gy)||used.has(w.key(gx,gy))||SEATS.some(s=>s.gx===gx&&s.gy===gy))continue;
       a.gx=a.tx=gx;a.gy=a.ty=gy;a.path=[];a.goal=null;used.add(w.key(gx,gy));break}}
