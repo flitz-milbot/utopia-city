@@ -12,7 +12,8 @@ h1 b{color:var(--gold);font-weight:700}
 button:focus-visible,canvas:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .sw{display:inline-block;width:12px;height:12px;margin-inline-end:6px;vertical-align:-1px}
 main{position:relative;max-width:1240px;margin:0 auto;padding:12px}
-canvas{display:block;width:100%;height:auto;image-rendering:pixelated;image-rendering:crisp-edges;background:#0a0c10;border:2px solid var(--line);cursor:pointer;touch-action:manipulation}
+canvas{display:block;width:100%;height:auto;image-rendering:pixelated;image-rendering:crisp-edges;background:#0a0c10;border:2px solid var(--line);cursor:default;touch-action:manipulation}
+canvas.hot{cursor:pointer}
 #sel{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;min-height:52px;margin-top:8px;color:var(--dim)}
 .nw{white-space:nowrap}
 #sel strong{color:var(--ink);overflow-wrap:break-word;word-break:normal}

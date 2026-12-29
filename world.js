@@ -76,7 +76,11 @@ function bfs(sx,sy,isGoal,avoid){
 
 const show=new Set(Object.keys(P));
 let A=[];
-const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// prefers-reduced-motion, read live: if the person changes the setting, citizens stop or start walking without a reload.
+const motion=matchMedia('(prefers-reduced-motion: reduce)');
+let reduce=motion.matches;
+const onMotion=()=>{reduce=motion.matches};
+if(motion.addEventListener)motion.addEventListener('change',onMotion);else if(motion.addListener)motion.addListener(onMotion);
 const visible=()=>A.filter(a=>show.has(a.platform));
 
 function loadPng(src,ok,fail){
@@ -141,19 +145,23 @@ function plan(a){
 }
 
 const MOVING={walking:1,applying:1,waiting:1};
-function step(a){
+const SPEED=.04;   // tiles per 60 Hz frame (2.4 tiles a second)
+// dt: elapsed time in 60 Hz frames (see app.js). Movement, the leg swing and the pause between walks all scale with it.
+function step(a,dt){
   if(a.hall||!MOVING[a.state]||reduce)return; // a citizen placed at a Work Hall counter stays there
+  dt=dt>0?dt:1;
   if(Math.abs(a.gx-a.tx)<.02&&Math.abs(a.gy-a.ty)<.02){
     a.gx=a.tx;a.gy=a.ty;
     if(a.path.length){const [nx,ny]=a.path.shift();a.tx=nx;a.ty=ny;return}
     if(a.goal&&a.goal[0]===a.tx&&a.goal[1]===a.ty)a.goal=null;
-    if(--a.wait>0)return;
+    if((a.wait-=dt)>0)return;
     a.wait=50+Math.random()*90;
     plan(a);
   }else{
-    if(a.gx!==a.tx)a.gx+=Math.sign(a.tx-a.gx)*.04;
-    else if(a.gy!==a.ty)a.gy+=Math.sign(a.ty-a.gy)*.04;
-    a.ph+=.35;
+    const move=SPEED*dt; // never past the target tile, even after a long frame
+    if(a.gx!==a.tx){const d=a.tx-a.gx;a.gx=Math.abs(d)<=move?a.tx:a.gx+Math.sign(d)*move}
+    else if(a.gy!==a.ty){const d=a.ty-a.gy;a.gy=Math.abs(d)<=move?a.ty:a.gy+Math.sign(d)*move}
+    a.ph+=.35*dt;
   }
 }
 
@@ -186,7 +194,8 @@ function load(onReady,onFail){
 UC.world={
   P,ST,GW,GH,TW,TH,S,W,H,OX,OY,SPRITE_W,SPRITE_H,
   iso,toGrid,Z,zone,inZone,solid,blocked,PLACES,bfs,
-  show,reduce,visible,load,step,
+  show,visible,load,step,
+  get reduce(){return reduce},
   get agents(){return A}
 };
 })(typeof window!=='undefined'?window:this);

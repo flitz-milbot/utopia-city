@@ -9,7 +9,6 @@ const w=UC.world;
 const RULES=root.UtopiaRules;
 const {TW,TH,iso,Z}=w;
 let x=null;           // canvas context, given by render.js on every draw
-const reduce=w.reduce;
 // ---------- v2.3 neutral engine: buildings.json lots and plaza objects ----------
 // buildings.json says what stands where; KINDS says how each kind is drawn. A kind the page does
 // not know is skipped with a warning, so a new building is one entry there and one renderer here.
@@ -105,7 +104,7 @@ function hallWall(b,t){
   if(HALL.lantern){x.fillStyle=PAL.hi;x.fillRect(lu,-36,1,3)}
   x.restore();
   if(HALL.lantern){const [sx,sy]=iso(b.x0,0);const cx=sx+lu+1.5,cy=sy+(lu+1.5)/2-33;
-    x.globalAlpha=reduce?.3:.3+.12*Math.sin(t/400);x.fillStyle=PAL.gold;x.beginPath();x.ellipse(cx,cy,9,7,0,0,7);x.fill();x.globalAlpha=1}
+    x.globalAlpha=w.reduce?.3:.3+.12*Math.sin(t/400);x.fillStyle=PAL.gold;x.beginPath();x.ellipse(cx,cy,9,7,0,0,7);x.fill();x.globalAlpha=1}
 }
 function counterDesk(gx,gy,id){
   const [sx,sy]=iso(gx,gy);const y=sy+TH/2;
@@ -126,7 +125,7 @@ function fountain(b,t){
   for(let i=0;i<shown;i++){const a=i*2.399,r=Math.sqrt((i+.5)/40)*.9;
     const px=Math.round(cx+Math.cos(a)*17*r),py=Math.round(cy-1+Math.sin(a)*7*r);R(PAL.shadow,px-1,py,3,1);R(PAL.gold,px-1,py-1,3,1)}
   R(PAL.ink,cx-3,cy-17,6,15);R(PAL.stone,cx-2,cy-16,4,13);R(PAL.stoneL,cx-2,cy-16,1,13);   // spout
-  const f=reduce?0:Math.floor(t/180)%3;for(let k=0;k<3;k++)R(PAL.tealL,cx-1+(k-1)*2,cy-20+((k+f)%3),1,2);
+  const f=w.reduce?0:Math.floor(t/180)%3;for(let k=0;k<3;k++)R(PAL.tealL,cx-1+(k-1)*2,cy-20+((k+f)%3),1,2);
   R(PAL.hi,cx-1,cy-21,2,2);
 }
 function fountainCard(){

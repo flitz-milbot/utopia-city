@@ -7,8 +7,13 @@ const cv=document.getElementById('c');
 UC.render.attach(cv);
 UC.ui.init(cv);
 
+// dt = time since the last frame in 60 Hz frames (1 = 16.7 ms), so walking runs at the same speed on 60, 120 or 144 Hz screens.
+// Capped at 6 frames (100 ms): after a hidden tab or a stall, citizens resume instead of jumping across the plaza.
+let last=null;
 function frame(t){
-  UC.render.draw(t,UC.ui.view());
+  const dt=last===null?1:Math.min(Math.max(t-last,0),100)/(1000/60);
+  last=t;
+  UC.render.draw(t,UC.ui.view(),dt);
   requestAnimationFrame(frame);
 }
 // Citizens, the forum snapshot and the buildings load in parallel. If the snapshot or the buildings fail,
