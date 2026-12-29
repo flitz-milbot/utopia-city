@@ -77,6 +77,13 @@ function hoverAt(){
   if(over!==hot){hot=over;cv.classList.toggle('hot',hot)} // pointer cursor only over something that can be selected
   return h;
 }
+// Zone under the mouse (only asked when no citizen is under it), for the floor hover highlight in render.js.
+function hoverZone(){
+  if(!mouse)return null;
+  const [px,py]=mouse;let [gx,gy]=toGrid(px,py);
+  if(gy<0){gx=Math.floor((px-w.OX)/(w.TW/2));gy=0} // the north wall belongs to the building drawn there
+  return Z.find(z=>inZone(z,gx,gy))||null;
+}
 function onCanvasKey(ev){
   const v=w.visible().sort((p,q)=>depth(q)-depth(p)).concat(Z.filter(z=>z.keys)); // citizens first, then the counters and the fountain
   if(ev.key==='ArrowRight'||ev.key==='ArrowDown'||ev.key==='ArrowLeft'||ev.key==='ArrowUp'){
@@ -111,7 +118,7 @@ function init(canvas){
 }
 function ready(){chips();count()}
 function fail(msg){el('count').textContent=msg}
-function view(){return{sel,selI,selN,zoneSel,hoverAt}}
+function view(){return{sel,selI,selN,zoneSel,hoverAt,hoverZone}}
 
 UC.ui={init,ready,fail,view,count,clearSel,openCard,fillCard,closeCard,cardOpen,
   get selected(){return sel}};

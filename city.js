@@ -25,6 +25,9 @@ function link(href,text){ // only forum links reach the page (validate.js checks
   const a=el('a',text);a.href=href;a.rel='noopener noreferrer';a.target='_blank';return a}
 function wallSpace(gx){const [sx,sy]=iso(gx,0);x.save();x.translate(sx,sy);x.transform(1,.5,0,1,0,0)} // u along the north wall, -v up
 const R=(c,a,b,wd,h)=>{x.fillStyle=c;x.fillRect(Math.round(a),Math.round(b),wd,h)};
+// Soft translucent oval contact shadow under furniture, so it sits on the floor instead of floating.
+function contact(sx,sy,rx,ry,alpha){x.save();x.globalAlpha=alpha==null?.26:alpha;x.fillStyle='#2a160e';
+  x.beginPath();x.ellipse(sx,sy,rx,ry,0,0,7);x.fill();x.restore()}
 function label(txt,u,v,color,font){x.fillStyle=color;x.font=font||'6px monospace';x.fillText(txt,u,-v)}
 
 // ----- forum snapshot -----
@@ -108,6 +111,7 @@ function hallWall(b,t){
 }
 function counterDesk(gx,gy,id){
   const [sx,sy]=iso(gx,gy);const y=sy+TH/2;
+  contact(sx,y,12,4);
   R(PAL.ink,sx-11,y-11,22,12);R(PAL.shadow,sx-10,y-7,20,7);R(PAL.stone,sx-10,y-10,20,4);R(PAL.stoneL,sx-10,y-10,20,1);
   if(id==='open'){R(PAL.ink,sx-4,y-15,7,6);R(PAL.stoneL,sx-3,y-14,5,4)}
   if(id==='wip'){R(PAL.ink,sx-4,y-15,8,6);R(PAL.tealL,sx-3,y-14,6,4)}
@@ -117,6 +121,7 @@ function counterDesk(gx,gy,id){
 function fountainCenter(b){const [cx,cy]=iso(b.x1,b.y1);return[cx,cy]}
 function fountain(b,t){
   const [cx,cy]=fountainCenter(b);
+  contact(cx,cy+2,28,12,.22);
   x.fillStyle=PAL.ink;x.beginPath();x.ellipse(cx,cy,25,12.5,0,0,7);x.fill();
   x.fillStyle=PAL.shadow;x.beginPath();x.ellipse(cx,cy+1,24,11.5,0,0,7);x.fill();
   x.fillStyle=PAL.stoneL;x.beginPath();x.ellipse(cx,cy-1,24,11,0,0,7);x.fill();
@@ -144,11 +149,11 @@ const KINDS={
       desc:b.desc||'',x0:b.x0+u0,y0:0,x1:b.x0+u1,y1:1,keys:true,card:counterCard(id)})),
     solid:b=>Object.values(COUNTER_X).map(gx=>gx+',1'),
     wall:hallWall,
-    items:b=>Object.entries(COUNTER_X).map(([id,gx])=>({d:iso(gx,1)[1],f:()=>counterDesk(gx,1,id)}))},
+    items:b=>Object.entries(COUNTER_X).map(([id,gx])=>({d:gx+1,gy:1,k:1,f:()=>counterDesk(gx,1,id)}))},
   'coin-fountain':{
     zones:b=>[{id:b.id,name:b.name,desc:b.desc||'',x0:b.x0,y0:b.y0,x1:b.x1,y1:b.y1,keys:true,card:fountainCard}],
     solid:b=>{const s=[];for(let gx=b.x0;gx<=b.x1;gx++)for(let gy=b.y0;gy<=b.y1;gy++)s.push(gx+','+gy);return s},
-    items:(b,t)=>[{d:fountainCenter(b)[1],f:()=>fountain(b,t)}]}
+    items:(b,t)=>[{d:b.x1+b.y1,gy:b.y1,k:1,f:()=>fountain(b,t)}]}
 };
 
 // ----- Seats (v2.3.4): data/seats.json, ideas by @bereshitblock/bereshit-mate and @flitz/milbot -----
@@ -192,22 +197,24 @@ function seatWord(s){return SEAT_AT[s.kind]+' ('+s.id+')'}
 // A bench segment runs along the tile's gx axis (half a pixel down for every pixel east), so two seats side by side
 // on gx and gx+1 join into one long isometric bench.
 function bench(sx,y){
+  contact(sx,y-1,12,3.5);
   for(let i=-9;i<=9;i++){const u=sx+i,v=y+Math.round(i/2);
     R(PAL.ink,u,v-16,1,1);R(PAL.stone,u,v-15,1,1);R(PAL.shadow,u,v-14,1,1);R(PAL.ink,u,v-13,1,1);      // backrest
     R(PAL.ink,u,v-9,1,1);R(PAL.stoneL,u,v-8,1,1);R(PAL.stone,u,v-7,1,1);R(PAL.shadow,u,v-6,1,1);R(PAL.ink,u,v-5,1,1)} // seat plank
   for(const i of [-7,6]){const v=y+Math.round(i/2);R(PAL.ink,sx+i,v-12,2,3);R(PAL.ink,sx+i,v-4,2,4)} // posts and legs
 }
-function stool(sx,y){R(PAL.ink,sx-7,y-6,14,3);R(PAL.shadow,sx-6,y-5,12,1);R(PAL.ink,sx-6,y-3,1,3);R(PAL.ink,sx+5,y-3,1,3)}
+function stool(sx,y,bare){if(!bare)contact(sx,y-.5,8,3);R(PAL.ink,sx-7,y-6,14,3);R(PAL.shadow,sx-6,y-5,12,1);R(PAL.ink,sx-6,y-3,1,3);R(PAL.ink,sx+5,y-3,1,3)}
 function desk(sx,y){
+  contact(sx+6,y-.5,17,4.5);
   R(PAL.ink,sx+3,y-16,20,5);R(PAL.shadow,sx+4,y-15,18,3);R(PAL.stone,sx+4,y-15,18,1);        // table top
   R(PAL.ink,sx+4,y-11,2,8);R(PAL.ink,sx+20,y-11,2,8);                                          // table legs
   R(PAL.ink,sx+10,y-24,10,8);R(PAL.tealL,sx+11,y-23,8,5);R(PAL.ink,sx+14,y-17,2,1);           // screen
   R(PAL.hi,sx+5,y-17,4,1);                                                                     // paper
-  stool(sx,y);
+  stool(sx,y,true);
 }
 function seatItems(){
   return SEATS.map(s=>{const [sx,sy]=iso(s.gx,s.gy);const y=sy+TH/2;
-    return{d:sy+.3-.02,f:()=>{if(s.kind==='bench')bench(sx,y);else if(s.kind==='desk')desk(sx,y);else stool(sx,y)}}});
+    return{d:s.gx+s.gy,gy:s.gy,k:1,f:()=>{if(s.kind==='bench')bench(sx,y);else if(s.kind==='desk')desk(sx,y);else stool(sx,y)}}});
 }
 // True when a box (logical px) would cover the wall of an edge building, such as the Work Hall's counters.
 // render.js and words.js use it to draw a bubble under the citizen instead of over the hall.
