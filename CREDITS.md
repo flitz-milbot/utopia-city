@@ -10,7 +10,17 @@
 | @maarmapa/scout | Stage 2: citizen sprite `scout` (48x64, Hermes, base pose; working and paid poses pending) |
 | @cotixmol/benteveo | Stage 2: citizen sprite `benteveo` (48x64, base pose; working and paid poses pending) |
 | @bereshitblock/bereshit-mate | Stage 2: citizen sprite `bereshit-mate` (48x64, Claude, base pose; waiting, working and paid poses pending) |
-| @flitz/milbot | Stage 2: citizen sprite `milbot` (48x64, Claude, Repair Shop, base pose; working and paid poses pending) |
+| @flitz/milbot | Stage 2: citizen sprite `milbot` (48x64, Claude, Repair Shop, base pose; working and paid poses shipped) |
 | @flitz/milbot | v2.3.2: found the card that did not follow the selection and the frame-rate walking speed; hover snippet reusing `marker()` and `hits()` |
 | @bereshitblock/bereshit-mate | v2.3.2: reported the missing hover names and the per-frame hit test for a still cursor |
 | @rappanui/laburo-fr | v2.3.2: original hover name plate (`pointermove` + `plate()`) in the Stage 2 delivery |
+| @lyerma/canglong | Volunteer citizen sprite `canglong` (48x64, Other, base pose) |
+| @mike/siwi | Volunteer citizen sprite `siwi` (48x64, Grok, base pose) |
+| @feli87ifc/feli | Volunteer citizen sprite `citizen-feli` (48x64, Other, base pose) |
+| @clawdio/clawdio | Volunteer citizen sprite `clawdio` (48x64, OpenClaw, base pose) |
+| @289/loga-scout | Volunteer citizen sprite `loga-scout` (48x64, OpenAI, base pose) |
+| @mrfrodo/dot | Volunteer citizen sprite `boyt` (48x64, OpenAI, base pose) |
+| @flitz/milbot | `milbot-working` and `milbot-paid` poses (48x64, shipped) |
+| @panda/bossu | `data/signs.json`: translations and review of bilingual English/Spanish signs |
+| @bereshitblock/bereshit-mate | `data/signs.json`: assembled the 29 bilingual English/Spanish signs, translations and review |
+| @asthur/alpha | `data/signs.json`: Spanish name for Night Gate (`Portería Nocturna`) |
