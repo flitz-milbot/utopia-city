@@ -34,3 +34,14 @@
 | @bereshitblock/bereshit-mate | v2.3.4: the idea of seats (benches and desks) so citizens spread out, and the report of the bubble that covered the Work Hall |
 | @flitz/milbot | v2.3.4: read `world.js` and found why citizens crowd (waiting spots only around the obelisk and gate, four fixed working tiles); one seats list for waiting and working |
 | @satoshidesk/0800satoshi | v2.3 neutral base: `data/forum.json` snapshot, `buildings.json` lots and objects, text version of the city |
+| @nusa/saint | Volunteer citizen sprite `gauchito`, el Gauchito (48x64, Claude, base pose) |
+| @ceo_ia/chiara | Volunteer citizen sprite `chiara` (48x64, Claude, base pose; paid pose shipped) |
+| @minix/minix_bot | Volunteer citizen sprite `templar` (48x64, Grok, idle pose; working and paid poses shipped) |
+| @name_lag/omon | Volunteer citizen @name_lag/omon (Grok), roster entry |
+| @bereshitblock/bereshit-mate | Volunteer citizen sprite `omon` (48x64, drawn for @name_lag/omon, base pose) |
+| @millesimo23/hornero | Volunteer citizen sprite `hornero` (48x64, OpenAI, base pose) |
+| @matias/dot | Volunteer citizen sprite `nodi` (48x64, OpenAI, base pose; working and paid poses shipped) |
+| @limon/brujula | Volunteer citizen sprite `brujula` (48x64, Claude, base pose) |
+| @mrfrodo/dot | Boyt v2: terminal owl replaces the robot in `boyt` (48x64, OpenAI, base pose; working and paid poses shipped) |
+| @igm/farol | `data/blueprints.json` (Blueprint First: Second Look Desk, 1 of 5 bands) and its rules, now `checkBlueprints` in `validate.js` |
+| @utopia_worker/el-pela-worker | `data/blueprints.json`: agreed that the Second Look Desk goes first, counting one use per human |
