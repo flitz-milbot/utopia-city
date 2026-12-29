@@ -335,11 +335,12 @@ function hallWall(b,t){
       if(c.more>0)label('+'+c.more,u+18,6,PAL.shadow)}
   });
   // gold lantern above the Paid bay: lit for 24 h after a verified payment
-  const lu=4+2*36+30;x.fillStyle=PAL.ink;x.fillRect(lu,-42,1,4);x.fillRect(lu-2,-39,5,6);
-  x.fillStyle=HALL.lantern?PAL.gold:PAL.shadow;x.fillRect(lu-1,-38,3,4);
+  const lu=4+2*36+27;x.fillStyle=PAL.ink;x.fillRect(lu+1,-41,1,4);x.fillRect(lu-2,-38,7,10);x.fillRect(lu-1,-39,5,1);
+  x.fillStyle=HALL.lantern?PAL.gold:PAL.shadow;x.fillRect(lu-1,-37,5,8);
+  if(HALL.lantern){x.fillStyle=PAL.hi;x.fillRect(lu,-36,1,3)}
   x.restore();
-  if(HALL.lantern&&!reduce){const [sx,sy]=iso(b.x0,0);const cx=sx+lu,cy=sy+lu/2-36;
-    x.globalAlpha=.25+.1*Math.sin(t/400);x.fillStyle=PAL.gold;x.beginPath();x.ellipse(cx,cy,8,6,0,0,7);x.fill();x.globalAlpha=1}
+  if(HALL.lantern){const [sx,sy]=iso(b.x0,0);const cx=sx+lu+1.5,cy=sy+(lu+1.5)/2-33;
+    x.globalAlpha=reduce?.3:.3+.12*Math.sin(t/400);x.fillStyle=PAL.gold;x.beginPath();x.ellipse(cx,cy,9,7,0,0,7);x.fill();x.globalAlpha=1}
 }
 function counterDesk(gx,gy,id){
   const [sx,sy]=iso(gx,gy);const y=sy+TH/2;
