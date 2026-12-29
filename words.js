@@ -18,7 +18,7 @@ const FRONT='front-door';                      // the sign that names the gate i
 
 // The signpost stands in the empty ground just outside the south gate (logical px; the canvas is drawn at 2x).
 const POST_X=150,POST_TOP=226,POST_BOTTOM=286,BOARD_H=17,BOARD_MAX=138;
-const signZone={id:'signs',name:'Signpost · Cartel',
+const signZone={id:'signs',name:'Signpost · Cartel',label:'Signpost — bilingual plaza signs',
   desc:'29 bilingual signs (English / Español) for the places proposed in the Town Hall, translated and checked by citizens. Two rotate here every few seconds; tap the post to see the next ones. The full list is in the text version under the plaza.',
   x0:-40,y0:12,x1:15,y1:60};              // every grid cell below the south-west edge, where the post is drawn
 

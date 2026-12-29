@@ -18,7 +18,7 @@ function tile(top,edge){const s=document.createElement('canvas');s.width=TW;s.he
     t.fillStyle=edge;t.fillRect(TW/2-ww/2,r,1,1);t.fillRect(TW/2+ww/2-1,r,1,1)}return s}
 let T=null;
 function tiles(){
-  if(!T)T={a:tile('#c7744a','#9c5434'),b:tile('#b9663f','#9c5434'),edge:tile('#d69a6a','#a86c44'),gold:tile('#d9a441','#a87a24'),gate:tile('#8a7a66','#5f5244')};
+  if(!T)T={a:tile('#c7744a','#9c5434'),b:tile('#b9663f','#9c5434'),edge:tile('#d69a6a','#a86c44'),gate:tile('#8a7a66','#5f5244')};
   return T;
 }
 
@@ -41,25 +41,25 @@ function zonePath(z){
   x.beginPath();x.moveTo(nx,ny);x.lineTo(ex+TW/2,ey+TH/2);x.lineTo(sx,sy+TH);x.lineTo(wx-TW/2,wy+TH/2);x.closePath();
   return true;
 }
-// Warm translucent fill plus the outer perimeter only (no tile-by-tile grid). sel = clicked, otherwise hovered.
+// Subtle neutral warm cream/ivory perimeter under furniture and citizens (zero yellow floor tint). sel = clicked, otherwise hovered.
 function zoneGlow(z,sel){
   if(!z||!zonePath(z))return;
   x.save();
-  x.fillStyle=sel?'rgba(255,214,120,0.22)':'rgba(255,224,150,0.14)';x.fill();
-  x.lineJoin='round';x.lineWidth=sel?2:1.5;
-  x.strokeStyle=sel?'#ffe7b0':'#f6dcae';
-  x.shadowColor=sel?'rgba(255,206,120,.75)':'rgba(255,220,160,.5)';x.shadowBlur=sel?5:3;
+  x.fillStyle=sel?'rgba(255,250,240,0.15)':'rgba(255,250,240,0.09)';x.fill();
+  x.lineJoin='round';x.lineWidth=sel?1.75:1.25;
+  x.strokeStyle=sel?'rgba(255,248,235,0.88)':'rgba(255,248,235,0.65)';
+  x.shadowColor=sel?'rgba(255,248,235,0.45)':'rgba(255,248,235,0.25)';x.shadowBlur=sel?4:2;
   x.stroke();
   x.restore();
 }
-// Soft glowing oval under a citizen's feet (selected: warmer and stronger; hovered: lighter).
+// Soft neutral cream oval under a citizen's feet (selected: stronger; hovered: lighter).
 function halo(a,sel){
   const [sx,sy0]=iso(a.gx,a.gy);const sy=sy0+TH/2;
   x.save();
-  x.fillStyle=sel?'rgba(255,214,120,.30)':'rgba(255,224,150,.18)';
+  x.fillStyle=sel?'rgba(255,250,240,0.22)':'rgba(255,250,240,0.12)';
   x.beginPath();x.ellipse(sx,sy-.5,12,5.5,0,0,7);x.fill();
-  x.shadowColor=sel?'rgba(255,206,120,.8)':'rgba(255,220,160,.55)';x.shadowBlur=sel?6:4;
-  x.strokeStyle=sel?'#ffe7b0':'#f6dcae';x.lineWidth=sel?1.75:1.25;
+  x.shadowColor=sel?'rgba(255,248,235,0.5)':'rgba(255,248,235,0.3)';x.shadowBlur=sel?4:2;
+  x.strokeStyle=sel?'rgba(255,248,235,0.9)':'rgba(255,248,235,0.65)';x.lineWidth=sel?1.5:1.25;
   x.beginPath();x.ellipse(sx,sy-.5,12,5.5,0,0,7);x.stroke();
   x.restore();
 }
@@ -94,7 +94,6 @@ function floor(){
   for(let gy=0;gy<GH;gy++)for(let gx=0;gx<GW;gx++){const [sx,sy]=iso(gx,gy);
     let k=(gx+gy)%2?T.b:T.a;
     if(gx===0||gy===0||gx===GW-1||gy===GH-1)k=T.edge;
-    if(inZone(zone('pay'),gx,gy))k=T.gold;
     if(inZone(zone('gate'),gx,gy))k=T.gate;
     x.drawImage(k,sx-TW/2,sy);
     grain(gx,gy,sx,sy)}
@@ -104,13 +103,6 @@ function floor(){
   const [ex,ey]=iso(GW-1,8);R('#2a2f3d',ex+2,ey-14,14,22);R('#6b707b',ex,ey-17,18,4);x.fillStyle='#e9e4d8';x.font='7px monospace';x.fillText('#research',ex-8,ey-20);
   // south gate posts
   const [gx1,gy1]=iso(7,11),[gx2,gy2]=iso(8,11);R('#4b4f58',gx1-12,gy1-6,4,18);R('#4b4f58',gx2+8,gy2-6,4,18);
-}
-function desk(gx,gy){
-  const [sx,sy]=iso(gx,gy);const y=sy+TH/2;
-  contact(sx,y,15,4.5);
-  R('#3b2416',sx-14,y-8,28,10);R('#5c3a22',sx-14,y-12,28,5);R('#7a4e2e',sx-14,y-13,28,2);
-  R('#1d222c',sx+2,y-24,10,9);R(Math.floor(performance.now()/600)%2?'#4fa3ff':'#3a8ae6',sx+3,y-23,8,6);R('#1d222c',sx+6,y-15,2,3);
-  R('#e8e2d2',sx-11,y-15,7,3);
 }
 function obelisk(t){
   const [ax]=iso(7,5),[,ay]=iso(7,6);const sx=ax+0,y=ay+TH;
@@ -185,6 +177,25 @@ function plate(a){ // name plate for the citizen under the mouse (idea by @rappa
   pill(left,top,ww,11,'#2b211b','#c9a46a');x.restore();
   x.fillStyle='#fff6e4';x.textBaseline='top';x.fillText(a.handle,left+5,top+2);x.textBaseline='alphabetic';
 }
+function zonePlate(z){ // human-friendly hover pill for any plaza bench, tree, fountain, obelisk, signpost or Work Hall bay
+  const txt=z.label||z.name;if(!txt)return;
+  x.font='bold 8px monospace';const ww=Math.ceil(x.measureText(txt).width)+10,hh=12;
+  let cx,top;
+  if(z.id==='signs'){cx=116;top=208}
+  else{
+    const [sx,sy]=iso((z.x0+z.x1)/2,(z.y0+z.y1)/2);
+    cx=Math.round(sx);
+    top=z.y0===0?Math.round(sy)+22:Math.round(sy)-22;
+    if(z.id==='plaza-tree')top=Math.round(sy)-48;
+    if(z.id==='obelisk')top=Math.round(sy)-64;
+  }
+  const left=Math.max(2,Math.min(W-ww-2,cx-Math.round(ww/2)));
+  top=Math.max(2,Math.min(H-hh-2,top));
+  if(z.y0>0&&UC.city&&UC.city.covers&&UC.city.covers(left,top,ww,hh))top=Math.min(H-hh-2,top+44);
+  x.save();x.shadowColor='rgba(0,0,0,.4)';x.shadowBlur=3;x.shadowOffsetY=1;
+  pill(left,top,ww,hh,'#26201c','#e8dfd0');x.restore();
+  x.fillStyle='#fff8ec';x.textBaseline='top';x.fillText(txt,left+5,top+2);x.textBaseline='alphabetic';
+}
 
 // view: {sel, selI, selN, zoneSel, hoverAt}. hoverAt() returns the citizen under the mouse, tested on this frame's boxes.
 // dt: elapsed time in 60 Hz frames, passed on to world.step().
@@ -209,7 +220,6 @@ function draw(t,view,dt){
   const items=[];
   const add=(gx,gy,k,f)=>items.push({d:gx+gy,gy,k,f});
   add(7.5,6,1,()=>obelisk(t));
-  for(const [gx,gy] of [[13,2],[13,4],[14,3]])add(gx,gy,1,()=>desk(gx,gy));
   if(UC.city)for(const it of UC.city.items(x,t))items.push(it); // counter desks, fountain and seats
   for(const a of A){w.step(a,dt);if(show.has(a.platform))add(a.gx,a.gy,2,()=>agent(a,t))}
   items.sort((p,q)=>p.d-q.d||p.gy-q.gy||p.k-q.k).forEach(i=>i.f());
@@ -218,6 +228,7 @@ function draw(t,view,dt){
   const multi=sel&&sel.box&&show.has(sel.platform)&&view.selN>1;
   if(multi)marker(sel,view.selI+1+'/'+view.selN);
   if(hov&&!(hov===sel&&multi))plate(hov);
+  else if(!hov&&hovZone)zonePlate(hovZone);
 }
 
 UC.render={attach,draw};

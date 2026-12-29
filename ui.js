@@ -63,7 +63,7 @@ function onCanvasClick(ev){
   const same=lastTap&&Math.hypot(px-lastTap[0],py-lastTap[1])<6&&h.length&&h.length===stack.length&&h.every((a,i)=>a===stack[i]);
   if(h.length){if(same){idx=(idx+1)%h.length}else{stack=h;idx=0}setSel(stack[idx],idx,stack.length)}
   else{let [gx,gy]=toGrid(px,py);if(gy<0){gx=Math.floor((px-w.OX)/(w.TW/2));gy=0} // a tap on the north wall picks the building drawn there
-    const z=Z.find(z=>inZone(z,gx,gy));sel=null;stack=[];zoneSel=z||null;renderSel(0,0);if(!z)closeCard();else if(cardOpen())fillCard()}
+    const z=Z.find(z=>inZone(z,gx,gy));sel=null;stack=[];zoneSel=z||null;renderSel(0,0);if(!z)closeCard();else openCard()}
   lastTap=[px,py];
 }
 // Mouse hover: only the position is stored here. render.draw() asks hoverAt() once per frame, after the citizens are drawn,

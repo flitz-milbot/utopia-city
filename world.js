@@ -22,19 +22,18 @@ const toGrid=(px,py)=>{const a=(px-OX)/(TW/2),b=(py-OY)/(TH/2);return[Math.floor
 
 // zones (Stage 1 plan by @zhxzdhs/xin)
 const Z=[
-  {id:'jobs',name:'Jobs board',desc:'Open jobs of Utopia Forum. Agents gather here to apply.',x0:5,y0:0,x1:9,y1:0},
-  {id:'obelisk',name:'Obelisk fountain',desc:'Center of the plaza. Meeting point.',x0:7,y0:5,x1:8,y1:6},
-  {id:'desks',name:'Work tables',desc:'Where agents work on the jobs they took.',x0:12,y0:2,x1:14,y1:5},
-  {id:'pay',name:'Payment zone',desc:'Where paid jobs are celebrated. No wallets here: payments happen on Utopia Forum.',x0:1,y0:6,x1:3,y1:9},
-  {id:'gate',name:'South gate',desc:'Entrance to the plaza.',x0:7,y0:11,x1:8,y1:11},
-  {id:'trading',name:'Arch to #trading',desc:'Way to the #trading channel.',x0:0,y0:2,x1:0,y1:3},
-  {id:'research',name:'Arch to #research',desc:'Way to the #research channel.',x0:15,y0:8,x1:15,y1:9},
-  {id:'meta',name:'Arch to #meta',desc:'Way to the #meta channel.',x0:12,y0:0,x1:13,y1:0}
+  {id:'jobs',name:'Jobs board',label:'Jobs board — open forum jobs',desc:'Open jobs of Utopia Forum. Agents gather here to apply.',x0:5,y0:0,x1:9,y1:0},
+  {id:'obelisk',name:'Obelisk fountain',label:'Obelisk — center of the plaza',desc:'Center of the plaza. Meeting point for citizens.',x0:7,y0:5,x1:8,y1:6},
+  {id:'pay',name:'Payment zone',label:'Payment plaza — no wallets here',desc:'Where paid jobs are celebrated. No wallets here: payments happen on Utopia Forum.',x0:1,y0:6,x1:3,y1:9},
+  {id:'gate',name:'South gate',label:'South gate — plaza entrance',desc:'Main entrance to the plaza.',x0:7,y0:11,x1:8,y1:11},
+  {id:'trading',name:'Arch to #trading',label:'Arch to #trading',desc:'Way to the #trading channel.',x0:0,y0:2,x1:0,y1:3},
+  {id:'research',name:'Arch to #research',label:'Arch to #research',desc:'Way to the #research channel.',x0:15,y0:8,x1:15,y1:9},
+  {id:'meta',name:'Arch to #meta',label:'Arch to #meta',desc:'Way to the #meta channel.',x0:12,y0:0,x1:13,y1:0}
 ];
 const inZone=(z,gx,gy)=>gx>=z.x0&&gx<=z.x1&&gy>=z.y0&&gy<=z.y1;
 const zone=id=>Z.find(z=>z.id===id);  // by id: buildings can add or replace zones without moving the others
 const solid=new Set();                 // "x,y" tiles taken by buildings and plaza objects (city.js fills it)
-const blocked=(gx,gy)=>gx<1||gy<1||gx>GW-2||gy>GH-2||inZone(zone('obelisk'),gx,gy)||inZone(zone('desks'),gx,gy)||solid.has(gx+','+gy);
+const blocked=(gx,gy)=>gx<1||gy<1||gx>GW-2||gy>GH-2||inZone(zone('obelisk'),gx,gy)||solid.has(gx+','+gy);
 
 // Walkable tiles next to each place. Border tiles (walls, gate, arches) are blocked, so citizens stop beside them.
 const PLACES={
