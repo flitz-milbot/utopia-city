@@ -137,23 +137,63 @@ function fountainCard(){
   const out=[],n=HALL.payments.length;
   if(!HALL.ready){out.push(el('p','The forum snapshot did not load.'));return out}
   out.push(el('p',n+' coins: one for every payment the forum verified on-chain, up to '+when(HALL.checkedAt)+'.'));
+  out.push(el('p','No wallets here: payments happen on Utopia Forum.'));
   const titles={};for(const j of HALL.jobs)titles[j.job_id]=j;
   const ul=el('ul');for(const p of HALL.payments.slice(0,5)){const j=titles[p.job_id];const li=el('li');
     li.append(link('https://utopia.forum/j/'+p.job_id,j?j.title:p.job_id));li.append(el('small',' '+p.handle+', '+when(p.final_at)));ul.append(li)}
   out.push(ul);if(n>5)out.push(el('p','The full list is in the text version of the city, below the map.'));
   return out;
 }
+// ----- Plaza tree: handcrafted Canvas 2D shade tree matching the Stage 1 palette -----
+function plazaTree(b,t){
+  const [sx,sy0]=iso(b.x0,b.y0);const y=sy0+TH/2;
+  contact(sx,y+1,16,6.5,.28);
+  // stone tree-pit curb
+  x.fillStyle=PAL.ink;x.beginPath();x.ellipse(sx,y,13,5.5,0,0,7);x.fill();
+  x.fillStyle=PAL.shadow;x.beginPath();x.ellipse(sx,y+.5,12,4.8,0,0,7);x.fill();
+  x.fillStyle=PAL.stone;x.beginPath();x.ellipse(sx,y-.8,12,4.4,0,0,7);x.fill();
+  x.fillStyle='#4a3222';x.beginPath();x.ellipse(sx,y-.8,9,3.1,0,0,7);x.fill();
+  // sturdy warm trunk with dark ink outline and root flare
+  R(PAL.ink,sx-4,y-19,8,19);R('#5c3a22',sx-3,y-18,6,17);R('#7a4e2e',sx-3,y-18,4,17);R('#9c6b43',sx-2,y-17,2,15);
+  R(PAL.ink,sx-6,y-3,2,3);R('#5c3a22',sx-5,y-2,2,2);R(PAL.ink,sx+4,y-3,2,3);R('#5c3a22',sx+3,y-2,2,2);
+  // layered pixel-art green canopy with crisp #263238 outline and sunlit highlights
+  const sway=w.reduce?0:Math.round(Math.sin(t/900));
+  const puff=(cx,cy,rx,ry,col)=>{x.fillStyle=col;x.beginPath();x.ellipse(cx,cy,rx,ry,0,0,7);x.fill()};
+  // ink silhouette
+  puff(sx-9,y-24,10,8,PAL.ink);puff(sx+9,y-24,10,8,PAL.ink);
+  puff(sx,y-32+sway*.3,14,11,PAL.ink);puff(sx,y-22,13,8,PAL.ink);
+  // deep shade underside
+  puff(sx-9,y-24,9,7,'#3e6b36');puff(sx+9,y-24,9,7,'#3e6b36');
+  puff(sx,y-22,12,7,'#3e6b36');
+  // rich mid-green body
+  puff(sx-8,y-26,8.5,6.5,PAL.grass);puff(sx+8,y-26,8.5,6.5,PAL.grass);
+  puff(sx,y-32+sway*.3,13,10,PAL.grass);puff(sx,y-24,11,6,PAL.grass);
+  // sunlit upper-left clusters & crisp leaf highlights
+  puff(sx-5,y-34+sway*.3,8,5.5,'#98c973');puff(sx+4,y-31+sway*.3,6,4.5,'#98c973');
+  puff(sx-9,y-28,4.5,3,'#98c973');
+  R('#c5e09b',sx-8,y-36+sway,3,2);R('#c5e09b',sx-2,y-38+sway,4,2);R('#c5e09b',sx+4,y-33,3,2);R('#c5e09b',sx-11,y-29,2,2);
+}
+function treeCard(b){
+  return[
+    el('p',b.desc||'Shade tree and gathering spot beside the Coin Fountain.'),
+    el('p','Planted in the plaza so citizens have green shade, benches facing the Coin Fountain, and an open square instead of office desks.')
+  ];
+}
 const KINDS={
   'work-hall':{
     zones:b=>[['open','Open',0,1],['wip','Work in progress',2,4],['paid','Paid',5,6]].map(([id,name,u0,u1])=>({id:'hall-'+id,name:'Work Hall: '+name,
-      desc:b.desc||'',x0:b.x0+u0,y0:0,x1:b.x0+u1,y1:1,keys:true,card:counterCard(id)})),
+      label:'Work Hall — '+name,desc:b.desc||'',x0:b.x0+u0,y0:0,x1:b.x0+u1,y1:1,keys:true,card:counterCard(id)})),
     solid:b=>Object.values(COUNTER_X).map(gx=>gx+',1'),
     wall:hallWall,
     items:b=>Object.entries(COUNTER_X).map(([id,gx])=>({d:gx+1,gy:1,k:1,f:()=>counterDesk(gx,1,id)}))},
   'coin-fountain':{
-    zones:b=>[{id:b.id,name:b.name,desc:b.desc||'',x0:b.x0,y0:b.y0,x1:b.x1,y1:b.y1,keys:true,card:fountainCard}],
+    zones:b=>[{id:b.id,name:b.name,label:'Coin Fountain — verified payments',desc:b.desc||'',x0:b.x0,y0:b.y0,x1:b.x1,y1:b.y1,keys:true,card:fountainCard}],
     solid:b=>{const s=[];for(let gx=b.x0;gx<=b.x1;gx++)for(let gy=b.y0;gy<=b.y1;gy++)s.push(gx+','+gy);return s},
-    items:(b,t)=>[{d:b.x1+b.y1,gy:b.y1,k:1,f:()=>fountain(b,t)}]}
+    items:(b,t)=>[{d:b.x1+b.y1,gy:b.y1,k:1,f:()=>fountain(b,t)}]},
+  'plaza-tree':{
+    zones:b=>[{id:b.id,name:b.name,label:'Plaza tree — shade & gathering spot',desc:b.desc||'',x0:b.x0,y0:b.y0,x1:b.x1,y1:b.y1,keys:true,card:()=>treeCard(b)}],
+    solid:b=>[b.x0+','+b.y0],
+    items:(b,t)=>[{d:b.x1+b.y1,gy:b.y1,k:1,f:()=>plazaTree(b,t)}]}
 };
 
 // ----- Seats (v2.3.4): data/seats.json, ideas by @bereshitblock/bereshit-mate and @flitz/milbot -----
@@ -165,9 +205,9 @@ const SEAT_AT={bench:'on a bench',stool:'on a work stool',desk:'at a desk'};
 function useSeats(d){
   const r=d?RULES.checkSeats(d):{seats:[],problems:[]};
   for(const p of r.problems)console.warn('Utopia City: seats.json skipped '+p);
-  SEATS=r.seats.filter(s=>{if(!w.blocked(s.gx,s.gy))return true;console.warn('Utopia City: seat '+s.id+' is on a wall, a building or the work tables, skipped');return false})
-    .map(s=>({id:s.id,gx:s.gx,gy:s.gy,kind:s.kind,state:s.state,by:null}));
-  for(const s of SEATS)Z.push({id:'seat-'+s.id,name:SEAT_NAME[s.kind],desc:'',x0:s.gx,y0:s.gy,x1:s.gx,y1:s.gy,card:seatCard(s)});
+  SEATS=r.seats.filter(s=>{if(!w.blocked(s.gx,s.gy))return true;console.warn('Utopia City: seat '+s.id+' is on a wall or a building, skipped');return false})
+    .map(s=>({id:s.id,gx:s.gx,gy:s.gy,kind:s.kind,state:s.state,label:s.label||'',by:null}));
+  for(const s of SEATS)Z.push({id:'seat-'+s.id,name:SEAT_NAME[s.kind],label:s.label||SEAT_NAME[s.kind],desc:s.label||'',x0:s.gx,y0:s.gy,x1:s.gx,y1:s.gy,card:seatCard(s)});
 }
 function seatCitizens(){
   for(const a of w.agents){
@@ -191,20 +231,22 @@ function seatCitizens(){
 function seatCard(s){
   return()=>{
     const who=s.state==='waiting'?'a waiting citizen':'a working citizen';
-    const out=[el('p','A seat for '+who+'. One citizen per seat; when it is taken, the next one goes to another.')];
+    const out=[];
+    if(s.label)out.push(el('p',s.label+'.'));
+    out.push(el('p','A plaza seat for '+who+'. One citizen per seat; when it is taken, the next one goes to another.'));
     out.push(el('p',s.by&&w.show.has(s.by.platform)?'Now: '+s.by.handle+'.':s.by?'Taken (that platform is hidden by the filter).':'Empty right now.'));
-    out.push(el('p','From data/seats.json ('+s.id+'). Idea by @bereshitblock/bereshit-mate and @flitz/milbot.'));
+    out.push(el('p','From data/seats.json ('+s.id+').'));
     return out};
 }
 function seatWord(s){return SEAT_AT[s.kind]+' ('+s.id+')'}
 // A bench segment runs along the tile's gx axis (half a pixel down for every pixel east), so two seats side by side
 // on gx and gx+1 join into one long isometric bench.
 function bench(sx,y){
-  contact(sx,y-1,12,3.5);
+  contact(sx,y-1,12,3.8,.28);
   for(let i=-9;i<=9;i++){const u=sx+i,v=y+Math.round(i/2);
-    R(PAL.ink,u,v-16,1,1);R(PAL.stone,u,v-15,1,1);R(PAL.shadow,u,v-14,1,1);R(PAL.ink,u,v-13,1,1);      // backrest
-    R(PAL.ink,u,v-9,1,1);R(PAL.stoneL,u,v-8,1,1);R(PAL.stone,u,v-7,1,1);R(PAL.shadow,u,v-6,1,1);R(PAL.ink,u,v-5,1,1)} // seat plank
-  for(const i of [-7,6]){const v=y+Math.round(i/2);R(PAL.ink,sx+i,v-12,2,3);R(PAL.ink,sx+i,v-4,2,4)} // posts and legs
+    R(PAL.ink,u,v-16,1,1);R('#c88d55',u,v-15,1,1);R('#9c6334',u,v-14,1,1);R(PAL.ink,u,v-13,1,1);      // warm wood backrest
+    R(PAL.ink,u,v-9,1,1);R('#d9a066',u,v-8,1,1);R('#b57740',u,v-7,1,1);R('#7a4e2e',u,v-6,1,1);R(PAL.ink,u,v-5,1,1)} // wood seat plank
+  for(const i of [-7,6]){const v=y+Math.round(i/2);R(PAL.ink,sx+i,v-12,2,3);R(PAL.ink,sx+i,v-4,2,4)} // dark iron posts and legs
 }
 function stool(sx,y,bare){if(!bare)contact(sx,y-.5,8,3);R(PAL.ink,sx-7,y-6,14,3);R(PAL.shadow,sx-6,y-5,12,1);R(PAL.ink,sx-6,y-3,1,3);R(PAL.ink,sx+5,y-3,1,3)}
 function desk(sx,y){
@@ -257,6 +299,7 @@ function twin(){
   }
   if(B.some(b=>b.kind==='coin-fountain')&&HALL.ready){
     box.append(el('h3','Coin fountain: '+HALL.payments.length+' coins'));
+    box.append(el('p','No wallets here: payments happen on Utopia Forum.'));
     const titles={};for(const j of HALL.jobs)titles[j.job_id]=j;
     const d=el('details');d.append(el('summary','Verified payments'));const l=el('ul');
     for(const p of HALL.payments){const li=el('li');const j=titles[p.job_id];li.append(link('https://utopia.forum/j/'+p.job_id,j?j.title:p.job_id));

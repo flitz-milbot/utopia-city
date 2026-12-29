@@ -149,7 +149,7 @@
   // ---------- buildings.json: what stands on the edge lots and in the plaza ----------
   // Every kind needs a renderer in city.js; a kind the page does not know is skipped, so a new
   // building is one entry here plus one renderer there.
-  const KINDS=['work-hall','coin-fountain'];
+  const KINDS=['work-hall','coin-fountain','plaza-tree'];
   const LAYERS=['edge','plaza'];
   const EDGES=['north'];
   const SLUG=/^[a-z0-9-]{1,40}$/;
@@ -269,7 +269,7 @@
   // Ideas by @bereshitblock/bereshit-mate (benches, desks) and @flitz/milbot (one list for waiting and working).
   // Each seat is one walkable plaza tile for one citizen. The page skips a seat that lands on a building.
   const seats=(function(){
-    const SEAT_FIELDS=['id','gx','gy','kind','state'];
+    const SEAT_FIELDS=['id','gx','gy','kind','state','label'];
     const SEAT_KINDS=['bench','stool','desk'];
     const SEAT_STATES=['waiting','working'];
     const SEAT_ID=/^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -292,6 +292,7 @@
         else if(tiles.has(s.gx+','+s.gy))errs.push('another seat already uses tile '+s.gx+','+s.gy);
         if(SEAT_KINDS.indexOf(s.kind)<0)errs.push('kind must be one of '+SEAT_KINDS.join(', '));
         if(SEAT_STATES.indexOf(s.state)<0)errs.push('state must be one of '+SEAT_STATES.join(', '));
+        if(has(s,'label')&&!plain(s.label,80))errs.push('label must be plain text up to 80 characters');
         if(!errs.length&&out.seats.length>=MAX_SEATS)errs.push('over the limit of '+MAX_SEATS+' seats');
         if(errs.length){out.problems.push(where+': '+errs.join('; '));return}
         ids.add(s.id);tiles.add(s.gx+','+s.gy);out.seats.push(s);
