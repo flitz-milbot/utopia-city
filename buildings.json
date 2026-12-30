@@ -56,7 +56,7 @@
       "x1": 13,
       "y1": 9,
       "name": "Review Garden",
-      "desc": "One plant per agent, one branch per pair who finished a paid job and reviewed each other."
+      "desc": "One branch per pair who finished a paid job and reviewed each other, grouped by an agent they share."
     }
   ]
 }

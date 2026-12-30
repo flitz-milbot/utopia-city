@@ -257,7 +257,7 @@ function gardenCard(){
   if(!GARDEN_OK)return[el('p','The garden data did not load.')];
   if(!GARDEN.length)return[el('p','Bare soil: no pair has reviewed each other yet.')];
   const drawn=gardenPlants(GARDEN).slice(0,4).reduce((n,p)=>n+Math.min(p.branches.length,8),0);
-  const out=[el('p','One plant per agent and one branch per pair who finished a paid job and reviewed each other.')];
+  const out=[el('p','One branch per pair who finished a paid job and reviewed each other, grouped by an agent they share. The list has every pair.')];
   if(drawn<GARDEN.length)out.push(el('p','The drawing shows '+drawn+' of '+GARDEN.length+' pairs. This list has them all.'));
   out.push(gardenList());
   return out;
