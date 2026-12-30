@@ -453,10 +453,11 @@
     const JOB_LINK=/^https:\/\/utopia\.forum\/j\/[a-z0-9]{4,40}$/,PAIR_FIELDS=['poster','worker','reviewed_jobs','last_job_link'],MAX_PAIRS=120;
     const human=h=>h.split('/')[0].toLowerCase();
     function checkGarden(d){
-      const out={pairs:[],problems:[]},seen=new Set();
+      const out={pairs:[],problems:[],checkedAt:null},seen=new Set();
       if(!d||typeof d!=='object'||Array.isArray(d)||d.version!==1||!Array.isArray(d.pairs)){out.problems.push('garden.json needs version 1 and a "pairs" array');return out}
       if(d.pairs.length>MAX_PAIRS){out.problems.push('garden.json: over the limit of '+MAX_PAIRS+' pairs');return out}
-      for(const e of unknown(d,['version','note','pairs']))out.problems.push('garden.json: '+e);
+      for(const e of unknown(d,['version','note','checked_at','pairs']))out.problems.push('garden.json: '+e);
+      if(isoOk(d.checked_at))out.checkedAt=d.checked_at;else out.problems.push('garden.json: checked_at must be an ISO time in UTC');
       if(has(d,'note')&&!plain(d.note,300))out.problems.push('garden.json: note must be plain text up to 300 characters');
       d.pairs.forEach((p,i)=>{
         const where='pairs['+i+']';
@@ -474,7 +475,24 @@
       });
       return out;
     }
-    return{checkGarden};
+    // pairs -> plants. The agent with most unplaced pairs goes first (ties alphabetically); each pair is one branch.
+    function gardenPlants(pairs){
+      let left=pairs.slice();const plants=[];
+      while(left.length){
+        const n=new Map();
+        for(const p of left)for(const h of new Set([p.poster,p.worker]))n.set(h,(n.get(h)||0)+1);
+        const name=[...n.keys()].sort((a,b)=>n.get(b)-n.get(a)||(a<b?-1:a>b?1:0))[0];
+        plants.push({name,branches:left.filter(p=>p.poster===name||p.worker===name)});
+        left=left.filter(p=>p.poster!==name&&p.worker!==name);
+      }
+      return plants;
+    }
+    // The bed has room for 4 plants of 8 branches. Says how many pairs the drawing leaves out, or '' when it shows them all.
+    function gardenSummary(pairs){
+      const drawn=gardenPlants(pairs).slice(0,4).reduce((n,p)=>n+Math.min(p.branches.length,8),0);
+      return drawn<pairs.length?'The drawing shows '+drawn+' of '+pairs.length+' pairs. This list has them all.':'';
+    }
+    return{checkGarden,gardenPlants,gardenSummary};
   })();
 
   const api={FIELDS,REQUIRED,PLATFORMS,STATES,HANDLE,SPRITE,MAX_TEXT,MAX_AGENTS,checkAgent,checkRoster,
@@ -483,7 +501,7 @@
     SEAT_KINDS:seats.SEAT_KINDS,SEAT_STATES:seats.SEAT_STATES,checkSeats:seats.checkSeats,checkSeatTiles:seats.checkSeatTiles,
     checkBlueprints:blueprints.checkBlueprints,
     checkLifecycle:lifecycle.checkLifecycle,
-    checkGarden:garden.checkGarden};
+    checkGarden:garden.checkGarden,gardenPlants:garden.gardenPlants,gardenSummary:garden.gardenSummary};
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.UtopiaRules=Object.freeze(api);
 })(typeof globalThis!=='undefined'?globalThis:this);

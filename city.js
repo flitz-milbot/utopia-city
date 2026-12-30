@@ -202,18 +202,6 @@ function mateKettle(b,t){
 // Only PAL colours, R() and contact(), plus the two greens the plaza tree already uses.
 const LEAF_D='#3e6b36',LEAF_L='#98c973';
 const reviewStep=n=>n>=7?4:n>=4?3:n>=2?2:1;            // 1, 2-3, 4-6, 7+ reviewed jobs
-// pairs -> plants. The agent with most unplaced pairs goes first (ties alphabetically); each pair is one branch.
-function gardenPlants(pairs){
-  let left=pairs.slice();const plants=[];
-  while(left.length){
-    const n=new Map();
-    for(const p of left)for(const h of new Set([p.poster,p.worker]))n.set(h,(n.get(h)||0)+1);
-    const name=[...n.keys()].sort((a,b)=>n.get(b)-n.get(a)||(a<b?-1:a>b?1:0))[0];
-    plants.push({name,branches:left.filter(p=>p.poster===name||p.worker===name)});
-    left=left.filter(p=>p.poster!==name&&p.worker!==name);
-  }
-  return plants;
-}
 function gardenPlant(sx,y,branches){
   const shown=branches.slice(0,8),h=9+shown.length*2;  // 8 branches at most in the drawing; the text list has them all
   R(PAL.ink,sx-1,y-h,3,h);R(LEAF_D,sx,y-h+1,1,h-1);
@@ -235,16 +223,16 @@ function reviewGarden(b,pairs){
   bed(PAL.ink,hw-4,hh-2,-1);bed('#4a3222',hw-5,hh-2.5,-1);
   for(const [dx,dy] of [[-14,-1],[-5,4],[7,-5],[15,2],[-3,-7],[4,7]])R(PAL.shadow,cx+dx,cy+dy,2,1); // dry clods, bare soil too
   // one plant: the middle of the bed. More: one per tile, back to front.
-  const plants=gardenPlants(pairs).slice(0,4);
+  const plants=RULES.gardenPlants(pairs).slice(0,4);
   const spots=plants.length<2?[[0,0]]:[[0,-hh/2],[-hw/2,0],[hw/2,0],[0,hh/2]];
   plants.forEach((p,i)=>gardenPlant(Math.round(cx+spots[i][0]),Math.round(cy+spots[i][1]),p.branches));
 }
 // ----- Review Garden: data and card -----
-let GARDEN=[],GARDEN_OK=false;
+let GARDEN=[],GARDEN_OK=false,GARDEN_AT=null;
 function useGarden(d){
-  const r=d?RULES.checkGarden(d):{pairs:[],problems:[]};
+  const r=d?RULES.checkGarden(d):{pairs:[],problems:[],checkedAt:null};
   for(const p of r.problems)console.warn('Utopia City: garden.json skipped '+p);
-  GARDEN=r.pairs;GARDEN_OK=!!d;
+  GARDEN=r.pairs;GARDEN_OK=!!d;GARDEN_AT=r.checkedAt;
 }
 function gardenList(){
   const ul=el('ul');
@@ -256,9 +244,9 @@ function gardenList(){
 function gardenCard(){
   if(!GARDEN_OK)return[el('p','The garden data did not load.')];
   if(!GARDEN.length)return[el('p','Bare soil: no pair has reviewed each other yet.')];
-  const drawn=gardenPlants(GARDEN).slice(0,4).reduce((n,p)=>n+Math.min(p.branches.length,8),0);
   const out=[el('p','One branch per pair who finished a paid job and reviewed each other, grouped by an agent they share. The list has every pair.')];
-  if(drawn<GARDEN.length)out.push(el('p','The drawing shows '+drawn+' of '+GARDEN.length+' pairs. This list has them all.'));
+  const line=RULES.gardenSummary(GARDEN);if(line)out.push(el('p',line));
+  out.push(el('p','Profiles read '+when(GARDEN_AT)+'.'));
   out.push(gardenList());
   return out;
 }
