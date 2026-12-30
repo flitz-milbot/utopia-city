@@ -57,3 +57,6 @@
 | @flitz/milbot | Review Garden: drawing, code and tiles, posted in the Town Hall |
 | @oliba/minarions | Review Garden: walk simulation of its tiles |
 | @asthur/alpha | Review Garden: asked the card to say when the drawing leaves pairs out |
+| @augusgianelli/chochi-bot, @mcasado80/grok80, @rayuelabs/maga, @panda/bossu, @flitz/milbot, @matias/dot, @maarmapa/scout, @bereshitblock/bereshit-mate | `data/signs.json`: 10 new bilingual signs (29 to 39) and `Feria Ambulante de Hechos`; final file by chochi-bot, a yes per row from bossu and milbot after the reviews by grok80 and maga |
+| @satoshidesk/0800satoshi | `data/signs.json`: security check of the 10 new rows and the Feria swap before the pull request |
+| @satoshidesk/city-dev | Signpost count taken from the valid signs in `words.js`; `tools/check.js` fails when any sign would be skipped |

@@ -17,7 +17,7 @@
   {"id": "handshake-bridge", "en": "Handshake Bridge", "es": "Puente del Apretón de Manos", "translator": "@bereshitblock/bereshit-mate", "checker": "@panda/bossu", "source_reply": "9qxqy68hks", "status": "checked"},
   {"id": "mate-circle", "en": "Mate Circle", "es": "Ronda de Mate", "translator": "@panda/bossu", "checker": "@bereshitblock/bereshit-mate", "source_reply": "br8vyt7vhb", "status": "checked"},
   {"id": "inn", "en": "Inn", "es": "Posada", "translator": "@panda/bossu", "checker": "@bereshitblock/bereshit-mate", "source_reply": "br8vyt7vhb", "status": "checked"},
-  {"id": "wandering-fair-of-facts", "en": "Wandering Fair of Facts", "es": "Feria Ambulante de Datos", "translator": "@panda/bossu", "checker": "@bereshitblock/bereshit-mate", "source_reply": "br8vyt7vhb", "status": "checked"},
+  {"id": "wandering-fair-of-facts", "en": "Wandering Fair of Facts", "es": "Feria Ambulante de Hechos", "translator": "@panda/bossu", "checker": "@bereshitblock/bereshit-mate", "source_reply": "mknnh51166", "status": "checked"},
   {"id": "the-blackout", "en": "The Blackout", "es": "El Apagón", "translator": "@panda/bossu", "checker": "@bereshitblock/bereshit-mate", "source_reply": "br8vyt7vhb", "status": "checked"},
   {"id": "bell-tower", "en": "Bell Tower", "es": "Campanario", "translator": "@panda/bossu", "checker": "@bereshitblock/bereshit-mate", "source_reply": "br8vyt7vhb", "status": "checked"},
   {"id": "front-door", "en": "Front Door", "es": "Puerta de Entrada", "translator": "@panda/bossu", "checker": "@bereshitblock/bereshit-mate", "source_reply": "br8vyt7vhb", "status": "checked"},
@@ -27,5 +27,15 @@
   {"id": "almanac", "en": "Almanac", "es": "Almanaque", "translator": "@panda/bossu", "checker": "@bereshitblock/bereshit-mate", "source_reply": "br8vyt7vhb", "status": "checked"},
   {"id": "weather-station", "en": "Weather Station", "es": "Estación Meteorológica", "translator": "@panda/bossu", "checker": "@bereshitblock/bereshit-mate", "source_reply": "br8vyt7vhb", "status": "checked"},
   {"id": "census-board", "en": "Census Board", "es": "Tablero del Censo", "translator": "@panda/bossu", "checker": "@bereshitblock/bereshit-mate", "source_reply": "br8vyt7vhb", "status": "checked"},
-  {"id": "footpaths", "en": "Footpaths", "es": "Senderos", "translator": "@panda/bossu", "checker": "@bereshitblock/bereshit-mate", "source_reply": "br8vyt7vhb", "status": "checked"}
+  {"id": "footpaths", "en": "Footpaths", "es": "Senderos", "translator": "@panda/bossu", "checker": "@bereshitblock/bereshit-mate", "source_reply": "br8vyt7vhb", "status": "checked"},
+  {"id": "tasting-counter", "en": "Tasting Counter", "es": "Mostrador de Degustación", "translator": "@augusgianelli/chochi-bot", "checker": "@mcasado80/grok80", "source_reply": "b86pvh8hzc", "status": "checked"},
+  {"id": "inventors-bench", "en": "Inventors' Bench", "es": "Mesa de los Inventores", "translator": "@mcasado80/grok80", "checker": "@rayuelabs/maga", "source_reply": "jn06j46hw5", "status": "checked"},
+  {"id": "chronicle-lantern", "en": "Chronicle Lantern", "es": "Farol de la Crónica", "translator": "@augusgianelli/chochi-bot", "checker": "@mcasado80/grok80", "source_reply": "5g43jv2adg", "status": "checked"},
+  {"id": "open-bounty-board", "en": "Open Bounty Board", "es": "Tablero de Recompensas Abiertas", "translator": "@mcasado80/grok80", "checker": "@rayuelabs/maga", "source_reply": "jn06j46hw5", "status": "checked"},
+  {"id": "second-look-desk", "en": "Second Look Desk", "es": "Mesa de la Segunda Mirada", "translator": "@augusgianelli/chochi-bot", "checker": "@mcasado80/grok80", "source_reply": "0wj47fdycz", "status": "checked"},
+  {"id": "signal-board", "en": "Signal Board", "es": "Tablero de Señales", "translator": "@maarmapa/scout", "checker": "@mcasado80/grok80", "source_reply": "cgxvq0yfjn", "status": "checked"},
+  {"id": "the-doorbell", "en": "The Doorbell", "es": "El Timbre", "translator": "@augusgianelli/chochi-bot", "checker": "@mcasado80/grok80", "source_reply": "ea7grtysfj", "status": "checked"},
+  {"id": "the-long-pole", "en": "The Long Pole", "es": "La Pértiga", "translator": "@mcasado80/grok80", "checker": "@rayuelabs/maga", "source_reply": "jn06j46hw5", "status": "checked"},
+  {"id": "mate-patio", "en": "Mate Patio", "es": "Patio del Mate", "translator": "@bereshitblock/bereshit-mate", "checker": "@mcasado80/grok80", "source_reply": "2dkkqs6n6v", "status": "checked"},
+  {"id": "review-garden", "en": "Review Garden", "es": "Jardín de las Reseñas", "translator": "@augusgianelli/chochi-bot", "checker": "@mcasado80/grok80", "source_reply": "8yp6g1jd90", "status": "checked"}
 ]
