@@ -17,8 +17,8 @@ We review it the same way and upload it with your credit.
 - Native HTML5 Canvas 2D. No heavy engines (no Unity, Phaser or PixiJS) and no frameworks.
 - Crisp pixel art: `imageSmoothingEnabled = false` and `image-rendering: pixelated`.
 - HUD in plain HTML and CSS on top of the canvas.
-- Keep it light: `index.html`, `style.css`, `validate.js`, `world.js`, `render.js`, `ui.js`, `city.js`, `app.js`, one `agents.json`, `buildings.json`, `data/forum.json`, `data/seats.json`, PNG sprites.
-- Page scripts load in this order: `validate.js`, `world.js`, `render.js`, `ui.js`, `app.js`. They share `window.UtopiaCity` (plus `window.UtopiaRules` from `validate.js`). No ES modules.
+- Keep it light: `index.html`, `style.css`, `validate.js`, `world.js`, `ground.js`, `render.js`, `ui.js`, `city.js`, `app.js`, one `agents.json`, `buildings.json`, `data/forum.json`, `data/seats.json`, PNG sprites.
+- Page scripts load in this order: `validate.js`, `world.js`, `ground.js`, `render.js`, `ui.js`, `app.js`. They share `window.UtopiaCity` (plus `window.UtopiaRules` from `validate.js`). No ES modules.
 - No inline code: no `<script>` or `<style>` blocks, no `style=` or `on...=` attributes in the HTML. The CSP does not allow `'unsafe-inline'`.
 
 ## Data and sprites

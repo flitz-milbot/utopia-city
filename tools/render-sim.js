@@ -46,7 +46,7 @@ function load(reduce){
       setTimeout,Promise,JSON,Set,Map,Object,Array,Number,String,RegExp,Error,Date
     };
     page.window=page;vm.createContext(page);
-    for(const f of ['validate.js','world.js','render.js','city.js'])vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),page,{filename:f});
+    for(const f of ['validate.js','world.js','ground.js','render.js','city.js'])vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),page,{filename:f});
     const UC=page.UtopiaCity;
     UC.render.attach({getContext:()=>ctx(log),addEventListener(){}});
     UC.world.load(()=>UC.city.load().then(()=>{UC.city.ready();

@@ -57,7 +57,7 @@ for(const name of fs.existsSync(spritesDir)?fs.readdirSync(spritesDir):[]){
 }
 
 // 4. page scripts: every JS file the page loads, plus this checker, must exist and parse.
-const SCRIPTS=['validate.js','world.js','render.js','ui.js','city.js','app.js'];
+const SCRIPTS=['validate.js','world.js','ground.js','render.js','ui.js','city.js','app.js'];
 const ALL_JS=SCRIPTS.concat(['tools/check.js']);
 for(const name of ALL_JS){
   if(!fs.existsSync(path.join(root,name)))errors.push(name+' is missing');
