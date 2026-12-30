@@ -57,7 +57,7 @@ for(const name of fs.existsSync(spritesDir)?fs.readdirSync(spritesDir):[]){
 }
 
 // 4. page scripts: every JS file the page loads, plus this checker, must exist and parse.
-const SCRIPTS=['validate.js','world.js','ground.js','render.js','ui.js','city.js','app.js'];
+const SCRIPTS=['validate.js','world.js','registry.js','ground.js','render.js','ui.js','city.js','app.js'];
 const ALL_JS=SCRIPTS.concat(['tools/check.js']);
 for(const name of ALL_JS){
   if(!fs.existsSync(path.join(root,name)))errors.push(name+' is missing');
@@ -129,9 +129,26 @@ if(forum){
   const c=rules.hallCounters(r.jobs,r.payments);
   console.log('forum.json: '+c.map(k=>k.label+' '+k.count).join(', ')+'; '+r.payments.length+' verified payments');
 }
+// 6b. modules/: the list in modules/modules.json, one file per listed id, nothing else but README.md and _template.js,
+// and every module file through the module linter (tools/check-module.js).
+const lintModule=require('./check-module.js').lint;
+let moduleIds=[];
+{
+  const list=readJSON('modules/modules.json');
+  if(list){const r=rules.checkModules(list);for(const p of r.problems)errors.push('modules/modules.json '+p);moduleIds=r.modules}
+  const dir=path.join(root,'modules');
+  for(const id of moduleIds){const f=path.join(dir,id+'.js');
+    if(!fs.existsSync(f)){errors.push('modules/'+id+'.js is listed in modules/modules.json but missing');continue}
+    for(const p of lintModule('modules/'+id+'.js',fs.readFileSync(f,'utf8'),id))errors.push(p)}
+  if(fs.existsSync(path.join(dir,'_template.js')))for(const p of lintModule('modules/_template.js',fs.readFileSync(path.join(dir,'_template.js'),'utf8'),'plaza-cat'))errors.push(p);
+  for(const name of fs.existsSync(dir)?fs.readdirSync(dir):[]){
+    if(['README.md','modules.json','_template.js'].indexOf(name)>=0)continue;
+    if(!/\.js$/.test(name)||moduleIds.indexOf(name.slice(0,-3))<0)errors.push('modules/'+name+': only modules listed in modules/modules.json belong here')}
+  console.log('modules: '+(moduleIds.join(', ')||'none'));
+}
 const builds=readJSON('buildings.json');
 let buildingTiles=new Set();
-if(builds){const r=rules.checkBuildings(builds);for(const p of r.problems)errors.push('buildings.json '+p);
+if(builds){const r=rules.checkBuildings(builds,moduleIds);for(const p of r.problems)errors.push('buildings.json '+p);
   for(const b of r.buildings)for(let gx=b.x0;gx<=b.x1;gx++)for(let gy=b.y0;gy<=b.y1;gy++)buildingTiles.add(gx+','+gy);
   console.log('buildings.json: '+r.buildings.map(b=>b.id).join(', '))}
 
@@ -152,7 +169,7 @@ if(seatData){
       const ob=w.Z.find(z=>z.id==='obelisk');
       if(ob)for(let x=ob.x0;x<=ob.x1;x++)for(let y=ob.y0;y<=ob.y1;y++)blocked.add(x+','+y);
       for(const t of buildingTiles)blocked.add(t);
-      for(const b of builds?rules.checkBuildings(builds).buildings:[])zones.push({id:b.id,x0:b.x0,y0:b.y0,x1:b.x1,y1:b.y1});
+      for(const b of builds?rules.checkBuildings(builds,moduleIds).buildings:[])zones.push({id:b.id,x0:b.x0,y0:b.y0,x1:b.x1,y1:b.y1});
       const places=new Set();
       for(const k of Object.keys(w.PLACES))for(const p of w.PLACES[k])places.add(p.join(','));
       const counters=new Set();                          // the 4 Open spots are never assigned by placeAtCounters()

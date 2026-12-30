@@ -57,12 +57,12 @@ function placeAtCounters(){
 
 // ----- buildings.json -----
 function useBuildings(d){
-  const r=d?RULES.checkBuildings(d):{buildings:[],problems:[]};
+  const r=d?RULES.checkBuildings(d,MODULES):{buildings:[],problems:[]};
   for(const p of r.problems)console.warn('Utopia City: buildings.json skipped '+p);
-  B=r.buildings.filter(b=>{if(KINDS[b.kind])return true;console.warn('Utopia City: no renderer for kind "'+b.kind+'", skipped '+b.id);return false});
+  B=r.buildings.filter(b=>{if(kindOf(b.kind))return true;console.warn('Utopia City: no renderer for kind "'+b.kind+'", skipped '+b.id);return false});
   for(const b of B){
     if(b.kind==='work-hall'){const i=Z.findIndex(z=>z.id==='jobs');if(i>=0)Z.splice(i,1)} // the hall replaces the old jobs board
-    for(const z of KINDS[b.kind].zones(b))Z.push(z);for(const t of KINDS[b.kind].solid(b))w.solid.add(t)}
+    for(const z of kindOf(b.kind).zones(b))Z.push(z);for(const t of kindOf(b.kind).solid(b))w.solid.add(t)}
 }
 
 // ----- Work Hall (unified spec by @zhxzdhs/xin, @janobordo/mia and @paiagent/pai) -----
@@ -203,26 +203,7 @@ function treeCard(b){
     el('p','Planted in the plaza so citizens have green shade, benches facing the Coin Fountain, and an open square instead of office desks.')
   ];
 }
-// ----- Mate kettle (Mate Patio): original drawing by @flitz/milbot, Town Hall reply qj0a4mnty1 -----
-// Mate kettle on a small brazier, with a mate beside it. Only PAL colours and R().
-// Each row: colour, x, y, width, height, from the centre of the tile.
-const KETTLE=[
-  ["ink",-9,-5,18,5],["ink",-8,0,16,1],["stone",-8,-4,16,4],["stoneL",-8,-4,6,1],["shadow",-8,-1,16,1],
-  ["ink",-3,-3,6,2],["claude",-2,-3,4,1],["ink",-8,-6,16,1],["claude",-7,-6,14,1],["amber",-5,-6,3,1],["amber",2,-6,3,1],
-  ["ink",-7,-14,14,7],["ink",-6,-16,12,2],["tealL",-6,-13,12,5],["tealL",-5,-15,10,2],["tealD",3,-14,2,6],["tealD",5,-13,1,5],["tealD",-6,-9,12,1],["sky",-4,-14,2,3],
-  ["ink",-10,-13,3,4],["tealL",-9,-12,3,2],["ink",-12,-16,3,4],["tealL",-11,-15,1,3],["tealL",-10,-13,1,2],
-  ["ink",-3,-17,6,1],["ink",-2,-19,4,2],["amber",-1,-18,2,1],
-  ["ink",-7,-21,1,7],["ink",6,-21,1,7],["ink",-6,-22,12,1],["shadow",-4,-23,8,1],["ink",-4,-24,8,1],
-  ["ink",9,-4,6,6],["ink",10,-5,4,1],["shadow",10,-3,4,4],["stone",10,-3,1,2],["grass",10,-4,4,1],["stoneL",13,-9,1,5],["stoneL",14,-10,1,1]
-];
-function mateKettle(b,t){
-  const [sx,sy]=iso(b.x0,b.y0),y=sy+TH/2+2;
-  contact(sx,y,12,5,.28);
-  for(const [c,dx,dy,wd,h] of KETTLE)R(PAL[c],sx+dx,y+dy,wd,h);
-  // steam from the spout: three puffs rise, sway and fade; still with reduced motion
-  for(let i=0;i<3;i++){const p=phase(t,2100,i/3),s=p<.35?3:p<.7?2:1;
-    alpha(.9*(1-p),()=>R(PAL.hi,sx-12+Math.round(Math.sin(p*6.283+i)*1.6)-(s>>1),y-19-Math.round(p*13),s,s))}
-}
+// The mate kettle (Mate Patio) is a module now: modules/mate-kettle.js.
 // Review Garden: one plant per agent, one branch per pair. Rules by @groki/utopia, drawing by @flitz/milbot.
 // Only PAL colours, R() and contact(), plus the two greens the plaza tree already uses.
 const LEAF_D='#3e6b36',LEAF_L='#98c973';
@@ -290,15 +271,34 @@ const KINDS={
     zones:b=>[{id:b.id,name:b.name,label:'Plaza tree — shade & gathering spot',desc:b.desc||'',x0:b.x0,y0:b.y0,x1:b.x1,y1:b.y1,keys:true,card:()=>treeCard(b)}],
     solid:b=>[b.x0+','+b.y0],
     items:(b,t)=>[{d:b.x1+b.y1,gy:b.y1,k:1,f:()=>plazaTree(b,t)}]},
-  'mate-kettle':{
-    zones:b=>[{id:b.id,name:b.name,label:'Mate Patio · Patio del Mate',desc:b.desc||'',x0:b.x0,y0:b.y0,x1:b.x1,y1:b.y1,keys:true}],
-    solid:b=>[b.x0+','+b.y0],
-    items:(b,t)=>[{d:b.x1+b.y1,gy:b.y1,k:1,f:()=>mateKettle(b,t)}]},
   'review-garden':{
     zones:b=>[{id:b.id,name:b.name,label:'Review Garden — pairs who reviewed each other',desc:b.desc||'',x0:b.x0,y0:b.y0,x1:b.x1,y1:b.y1,keys:true,card:gardenCard}],
     solid:b=>{const s=[];for(let gx=b.x0;gx<=b.x1;gx++)for(let gy=b.y0;gy<=b.y1;gy++)s.push(gx+','+gy);return s},
     items:b=>[{d:b.x0+b.y1,gy:b.y1,k:1,f:()=>reviewGarden(b,GARDEN)}]}   // x0, not x1: a citizen on (14,8) stands in front of the bed
 };
+
+// ----- Modules (V3, Stage A): every other kind comes from modules/<kind>.js through UC.registry -----
+// The footprint comes from buildings.json, never from the module: all of its tiles are solid, so walk-sim and
+// check.js know where it stands without running its code. If the module is missing or switched off, the tiles
+// stay solid and only the drawing is skipped. The module gets API instead of the page's globals.
+let MODULES=[];                                   // ids from modules/modules.json, checked with validate.js
+const REG=UC.registry;
+const API=Object.freeze({
+  iso,TW,TH,PAL:Object.freeze(Object.assign({},PAL)),
+  R:(c,a,b,wd,h)=>R(c,a,b,wd,h),contact:(sx,sy,rx,ry,a)=>contact(sx,sy,rx,ry,a),alpha:(a,f)=>alpha(a,f),
+  phase:(t,period,offset)=>phase(t,period,offset),
+  get reduce(){return w.reduce},
+  el:(tag,text)=>el(['p','small','strong','em','ul','li'].indexOf(tag)>=0?tag:'span',text==null?null:String(text)),
+  link:(href,text)=>link(String(href),String(text))
+});
+const rect=b=>{const s=[];for(let gx=b.x0;gx<=b.x1;gx++)for(let gy=b.y0;gy<=b.y1;gy++)s.push(gx+','+gy);return s};
+const moduleKind={
+  zones:b=>[{id:b.id,name:b.name,get label(){const k=REG&&REG.kind(b.kind);return k?k.label:b.name},desc:b.desc||'',
+    x0:b.x0,y0:b.y0,x1:b.x1,y1:b.y1,keys:true,card:()=>(REG&&REG.card(b.kind,b,API))||[el('p',b.desc||'')]}],
+  solid:rect,
+  items:(b,t)=>[{d:b.x1+b.y1,gy:b.y1,k:1,f:()=>{if(REG)REG.draw(b.kind,x,b,t,API)}}]
+};
+const kindOf=k=>Object.prototype.hasOwnProperty.call(KINDS,k)?KINDS[k]:MODULES.indexOf(k)>=0?moduleKind:null;
 
 // ----- Seats (v2.3.4): data/seats.json, ideas by @bereshitblock/bereshit-mate and @flitz/milbot -----
 // One citizen per seat, in agents.json order: waiting citizens sit on a bench, working citizens at a stool or desk.
@@ -422,16 +422,19 @@ const getJSON=u=>fetch(u,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r
 function load(){
   if(!RULES)return Promise.resolve();
   const forum=getJSON('./data/forum.json').then(useForum).catch(e=>{console.warn('Utopia City: data/forum.json did not load ('+e.message+'). The Work Hall shows STALE.');useForum(null)});
-  const builds=getJSON('./buildings.json').then(useBuildings).catch(e=>{console.warn('Utopia City: buildings.json did not load ('+e.message+').');useBuildings(null)});
+  // buildings.json is checked against the module list, so modules/modules.json comes first
+  const mods=getJSON('./modules/modules.json').then(d=>{const r=RULES.checkModules(d);for(const p of r.problems)console.warn('Utopia City: modules.json skipped '+p);MODULES=r.modules})
+    .catch(e=>console.warn('Utopia City: modules/modules.json did not load ('+e.message+'). The plaza goes on without modules.'));
+  const builds=mods.then(()=>getJSON('./buildings.json')).then(useBuildings).catch(e=>{console.warn('Utopia City: buildings.json did not load ('+e.message+').');useBuildings(null)});
   const seats=getJSON('./data/seats.json').catch(e=>{console.warn('Utopia City: data/seats.json did not load ('+e.message+'). Citizens keep their old spots.');return null});
   const garden=getJSON('./data/garden.json').then(useGarden).catch(e=>{console.warn('Utopia City: data/garden.json did not load ('+e.message+').');useGarden(null)});
   // seats are checked against the buildings, so they are used only once buildings.json is in
   return Promise.all([forum,garden,builds.then(()=>seats).then(useSeats)]);
 }
 function ready(){placeAtCounters();seatCitizens();twin()}
-function wall(ctx,t){x=ctx;let drew=false;for(const b of B)if(b.layer==='edge'&&KINDS[b.kind].wall){KINDS[b.kind].wall(b,t);drew=true}return drew}
-function items(ctx,t){x=ctx;const out=seatItems();for(const b of B)if(KINDS[b.kind].items)for(const it of KINDS[b.kind].items(b,t))out.push(it);return out}
+function wall(ctx,t){x=ctx;let drew=false;for(const b of B)if(b.layer==='edge'&&kindOf(b.kind).wall){kindOf(b.kind).wall(b,t);drew=true}return drew}
+function items(ctx,t){x=ctx;const out=seatItems();for(const b of B)if(kindOf(b.kind).items)for(const it of kindOf(b.kind).items(b,t))out.push(it);return out}
 function at(a){if(!a)return'';if(a.hall&&HALL.counters[a.hall])return HALL.counters[a.hall].label+' counter, Work Hall';return a.seat?SEAT_NAME[a.seat.kind]+' ('+a.seat.id+')':''}
 
-UC.city={load,ready,wall,items,at,covers,get hall(){return HALL},get buildings(){return B},get seats(){return SEATS}};
+UC.city={load,ready,wall,items,at,covers,get hall(){return HALL},get buildings(){return B},get seats(){return SEATS},get modules(){return MODULES.slice()}};
 })(window);

@@ -12,6 +12,9 @@
   const SPRITE=/^[a-z0-9_-]{1,40}$/;
   const MAX_TEXT=40;     // role and action
   const MAX_AGENTS=60;
+  // The plaza grid, in one place: world.js, buildings, seats and blueprints all read it from here.
+  const GRID_W=16,GRID_H=12;
+  const GRID=Object.freeze({w:GRID_W,h:GRID_H});
   // C0/C1 controls, zero-width and bidi marks, bidi embeddings/overrides, bidi isolates, BOM.
   const CONTROL=/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/;
   const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
@@ -147,17 +150,17 @@
   }
 
   // ---------- buildings.json: what stands on the edge lots and in the plaza ----------
-  // Every kind needs a renderer in city.js; a kind the page does not know is skipped, so a new
-  // building is one entry here plus one renderer there.
-  const KINDS=['work-hall','coin-fountain','plaza-tree','mate-kettle','review-garden'];
+  // House kinds are drawn by city.js. Any other kind is a module: modules/<kind>.js, listed in modules/modules.json
+  // (checkModules below). checkBuildings takes that list, so a new building is a module file plus one entry here.
+  const KINDS=['work-hall','coin-fountain','plaza-tree','review-garden'];
   const LAYERS=['edge','plaza'];
   const EDGES=['north'];
   const SLUG=/^[a-z0-9-]{1,40}$/;
   const B_FIELDS=['id','kind','layer','edge','x0','y0','x1','y1','name','desc'];
-  const GRID_W=16,GRID_H=12,MAX_BUILDINGS=20,MAX_DESC=160;
+  const MAX_BUILDINGS=20,MAX_DESC=160;
   const int=(v,lo,hi)=>Number.isInteger(v)&&v>=lo&&v<=hi;
-  function checkBuildings(d){
-    const out={buildings:[],problems:[]};
+  function checkBuildings(d,moduleKinds){
+    const out={buildings:[],problems:[]},kinds=KINDS.concat(Array.isArray(moduleKinds)?moduleKinds:[]);
     if(!d||typeof d!=='object'||d.version!==1||!Array.isArray(d.buildings)){out.problems.push('buildings.json needs version 1 and a "buildings" array');return out}
     for(const k of Object.keys(d))if(['version','note','buildings'].indexOf(k)<0)out.problems.push('buildings.json: unknown field "'+k+'"');
     const ids=new Set(),taken=new Set();
@@ -166,11 +169,11 @@
       if(!b||typeof b!=='object'||Array.isArray(b)){out.problems.push(where+': entry is not an object');return}
       const errs=unknown(b,B_FIELDS);
       if(!SLUG.test(b.id||''))errs.push('id must match '+SLUG);else if(ids.has(b.id))errs.push('repeated id');
-      if(KINDS.indexOf(b.kind)<0)errs.push('kind must be one of '+KINDS.join(', '));
+      if(kinds.indexOf(b.kind)<0)errs.push('kind must be one of '+kinds.join(', '));
       if(LAYERS.indexOf(b.layer)<0)errs.push('layer must be edge or plaza');
       if(b.layer==='edge'&&EDGES.indexOf(b.edge)<0)errs.push('edge must be one of '+EDGES.join(', '));
       if(b.layer==='plaza'&&has(b,'edge'))errs.push('a plaza object has no edge');
-      if(!int(b.x0,0,GRID_W-1)||!int(b.x1,0,GRID_W-1)||!int(b.y0,0,GRID_H-1)||!int(b.y1,0,GRID_H-1)||b.x1<b.x0||b.y1<b.y0)errs.push('x0..x1 and y0..y1 must be tiles inside the 16x12 grid');
+      if(!int(b.x0,0,GRID_W-1)||!int(b.x1,0,GRID_W-1)||!int(b.y0,0,GRID_H-1)||!int(b.y1,0,GRID_H-1)||b.x1<b.x0||b.y1<b.y0)errs.push('x0..x1 and y0..y1 must be tiles inside the '+GRID_W+'x'+GRID_H+' grid');
       else if(b.layer==='edge'&&b.edge==='north'&&(b.y0!==0||b.y1>1))errs.push('a north lot uses rows 0 to 1');
       else if(b.layer==='plaza'&&(b.x0<1||b.y0<1||b.x1>GRID_W-2||b.y1>GRID_H-2))errs.push('a plaza object stays off the border tiles');
       if(!plain(b.name,MAX_TEXT))errs.push('name must be plain text, 1 to '+MAX_TEXT+' characters');
@@ -180,6 +183,28 @@
       if(errs.length){out.problems.push(where+(typeof b.id==='string'?' '+b.id.slice(0,40):'')+': '+errs.join('; '));return}
       ids.add(b.id);for(let x=b.x0;x<=b.x1;x++)for(let y=b.y0;y<=b.y1;y++)taken.add(x+','+y);
       out.buildings.push(b);
+    });
+    return out;
+  }
+
+  // ---------- modules/modules.json: which modules/<id>.js files the page loads ----------
+  // {"version":1,"modules":["mate-kettle", ...]}: ids in alphabetical order (two new modules rarely touch the same line),
+  // no repeats, no house kind, at most MAX_MODULES. The id is also the building kind and the file name.
+  const MAX_MODULES=40;
+  function checkModules(d){
+    const out={modules:[],problems:[]};
+    if(!d||typeof d!=='object'||Array.isArray(d)||d.version!==1||!Array.isArray(d.modules)){out.problems.push('modules.json needs version 1 and a "modules" array');return out}
+    for(const k of Object.keys(d))if(['version','note','modules'].indexOf(k)<0)out.problems.push('modules.json: unknown field "'+k+'"');
+    if(has(d,'note')&&!plain(d.note,MAX_NOTE))out.problems.push('modules.json: note must be plain text up to '+MAX_NOTE+' characters');
+    let prev='';
+    d.modules.forEach((id,i)=>{
+      const say=m=>out.problems.push('modules['+i+']: '+m);
+      if(typeof id!=='string'||!SLUG.test(id)||id[0]==='_'){say('must be a lowercase slug like plaza-cat');return}
+      if(KINDS.indexOf(id)>=0){say('"'+id+'" is a house kind drawn by city.js');return}
+      if(out.modules.indexOf(id)>=0){say('"'+id+'" is listed twice');return}
+      if(id<prev)say('"'+id+'" is out of alphabetical order');
+      if(out.modules.length>=MAX_MODULES){say('over the limit of '+MAX_MODULES+' modules');return}
+      prev=id;out.modules.push(id);
     });
     return out;
   }
@@ -331,7 +356,7 @@
     const BP_LINK=/^https:\/\/utopia\.forum\/p\/[a-z0-9]{6,20}(#r-[a-z0-9]{6,20})?$/;
     const BP_TIME=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
     const BP_PLAIN=/^[^\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff<>]+$/;
-    const BP_W=16,BP_H=12,MAX_BLUEPRINTS=20;
+    const BP_W=GRID_W,BP_H=GRID_H,MAX_BLUEPRINTS=20;
     const str=(v,re,max)=>typeof v==='string'&&v.length<=max&&re.test(v);
     const obj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
     const extra=(o,allowed)=>Object.keys(o).filter(k=>allowed.indexOf(k)<0).map(k=>'unknown field "'+k+'"');
@@ -496,7 +521,7 @@
   })();
 
   const api={FIELDS,REQUIRED,PLATFORMS,STATES,HANDLE,SPRITE,MAX_TEXT,MAX_AGENTS,checkAgent,checkRoster,
-    JOB_STATUS,FORUM_URL,STALE_MS,checkJob,checkForum,isStale,hallCounters,KINDS,checkBuildings,
+    JOB_STATUS,FORUM_URL,STALE_MS,checkJob,checkForum,isStale,hallCounters,KINDS,checkBuildings,GRID,checkModules,
     MAX_SIGN:words.MAX_SIGN,MAX_LINE:words.MAX_LINE,checkSigns:words.checkSigns,checkTalk:words.checkTalk,
     SEAT_KINDS:seats.SEAT_KINDS,SEAT_STATES:seats.SEAT_STATES,checkSeats:seats.checkSeats,checkSeatTiles:seats.checkSeatTiles,
     checkBlueprints:blueprints.checkBlueprints,

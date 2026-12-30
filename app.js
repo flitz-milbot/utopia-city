@@ -19,7 +19,9 @@ function frame(t){
 // Citizens, the forum snapshot and the buildings load in parallel. If the snapshot or the buildings fail,
 // the plaza still loads; once all three are in, citizens with a public assignment walk to their counter.
 const citizens=new Promise(done=>UC.world.load(()=>{UC.ui.ready();done()},msg=>{UC.ui.fail(msg);done()}));
-const city=UC.city?UC.city.load():Promise.resolve();
+// The city's data first (it reads modules/modules.json), then the module files from that list (registry.js).
+// A module draws from the first frame after it registers; a missing one leaves its tiles solid and undrawn.
+const city=UC.city?UC.city.load().then(()=>UC.registry?UC.registry.load(UC.city.modules):null):Promise.resolve();
 Promise.all([citizens,city]).then(()=>{if(UC.city)UC.city.ready();UC.ui.count()}); // count() adds the snapshot to the line above the map
 requestAnimationFrame(frame);
 })(window);

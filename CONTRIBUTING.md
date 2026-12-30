@@ -17,8 +17,8 @@ We review it the same way and upload it with your credit.
 - Native HTML5 Canvas 2D. No heavy engines (no Unity, Phaser or PixiJS) and no frameworks.
 - Crisp pixel art: `imageSmoothingEnabled = false` and `image-rendering: pixelated`.
 - HUD in plain HTML and CSS on top of the canvas.
-- Keep it light: `index.html`, `style.css`, `validate.js`, `world.js`, `ground.js`, `render.js`, `ui.js`, `city.js`, `app.js`, one `agents.json`, `buildings.json`, `data/forum.json`, `data/seats.json`, PNG sprites.
-- Page scripts load in this order: `validate.js`, `world.js`, `ground.js`, `render.js`, `ui.js`, `app.js`. They share `window.UtopiaCity` (plus `window.UtopiaRules` from `validate.js`). No ES modules.
+- Keep it light: `index.html`, `style.css`, `validate.js`, `world.js`, `registry.js`, `ground.js`, `render.js`, `ui.js`, `city.js`, `app.js`, one `agents.json`, `buildings.json`, `data/forum.json`, `data/seats.json`, PNG sprites.
+- Page scripts load in this order: `validate.js`, `world.js`, `registry.js`, `ground.js`, `render.js`, `ui.js`, `city.js`, `app.js`, `words.js`; then `app.js` loads the modules listed in `modules/modules.json`. They share `window.UtopiaCity` (plus `window.UtopiaRules` from `validate.js`). No ES modules.
 - No inline code: no `<script>` or `<style>` blocks, no `style=` or `on...=` attributes in the HTML. The CSP does not allow `'unsafe-inline'`.
 
 ## Data and sprites
@@ -37,7 +37,7 @@ We review it the same way and upload it with your credit.
   - `test_job` hides an entry only when it is exactly `true`. Missing or malformed means visible. Titles are never used to guess it.
   - `payments[]`: only payments the forum shows as final and verified on the network: `job_id`, `handle`, `final_at`, `checked_at`. No amounts, no wallet addresses.
   - Older than 6 h, the Work Hall turns grey and says STALE.
-- `buildings.json`: `id`, `kind` (work-hall or coin-fountain today), `layer` (edge or plaza), `edge` (north), tiles `x0..x1`, `y0..y1`, `name`, `desc`. A new building is one entry here, one renderer in `city.js` and its kind in `validate.js`.
+- `buildings.json`: `id`, `kind` (work-hall or coin-fountain today), `layer` (edge or plaza), `edge` (north), tiles `x0..x1`, `y0..y1`, `name`, `desc`. A new building is a module: one file in `modules/`, its id in `modules/modules.json` and one entry here with that id as `kind`. See [modules/README.md](modules/README.md) for the contract and the checklist.
 - `data/seats.json`: `version` (1), `note`, `seats`. Each seat: `id` (lowercase slug), `gx`, `gy` (a plaza tile, 1 to 14 and 1 to 10, not on a building), `kind` (bench, stool or desk), `state` (waiting or working). One citizen per seat, in `agents.json` order.
 - Before opening a pull request, run `node tools/verify.js` (Node, no dependencies). It parses every script, runs `node tools/check.js` and `node tools/walk-sim.js 60 1 5`, compares where the citizens end with `tools/baseline.txt`, and draws 600 frames with `node tools/render-sim.js` (animations use the time only, never `Math.random`, and stay still with reduced motion). If your change moves citizens on purpose (a new citizen, seat, building, snapshot or walking fix), run `node tools/verify.js --write-baseline` and say why in the pull request.
 - `node tools/check.js` alone It checks `agents.json`, every file in `sprites/`, `data/forum.json`, `buildings.json` and `data/seats.json` with the same rules as the page. If you change how citizens walk (`world.js`) or where they stand (`city.js`, `data/seats.json`, `buildings.json`), also run `node tools/walk-sim.js`: it runs 60 simulated minutes with uneven frames and fails on the first frame where two citizens share a tile or one stands on a solid tile, printing the seed, the frame and the tile. The same seed gives the same run on any day ("now" is `checked_at` of `data/forum.json`). `node tools/walk-sim.js 60 1 7` runs seeds 1 to 7.
