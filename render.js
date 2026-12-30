@@ -12,26 +12,6 @@ function attach(canvas){
 }
 const R=(c,a,b,wd,h)=>{x.fillStyle=c;x.fillRect(Math.round(a),Math.round(b),wd,h)};
 
-// ---------- tiles ----------
-function tile(top,edge){const s=document.createElement('canvas');s.width=TW;s.height=TH;const t=s.getContext('2d');
-  for(let r=0;r<TH;r++){const ww=r<TH/2?2+r*4:2+(TH-1-r)*4;t.fillStyle=(r===0||r===TH-1)?edge:top;t.fillRect(TW/2-ww/2,r,ww,1);
-    t.fillStyle=edge;t.fillRect(TW/2-ww/2,r,1,1);t.fillRect(TW/2+ww/2-1,r,1,1)}return s}
-let T=null;
-function tiles(){
-  if(!T)T={a:tile('#c7744a','#9c5434'),b:tile('#b9663f','#9c5434'),edge:tile('#d69a6a','#a86c44'),gate:tile('#8a7a66','#5f5244')};
-  return T;
-}
-
-// Deterministic 2-3% tonal micro-variation per tile (hash of the tile coordinates), so the floor looks
-// hand-laid without noise or flicker: the same tile always gets the same tint.
-function grain(gx,gy,sx,sy){
-  let h=Math.imul(gx+1,374761393)+Math.imul(gy+1,668265263);h=Math.imul(h^(h>>>13),1274126177);h=(h^(h>>>16))>>>0;
-  const v=(h%1000)/1000;                       // 0..1
-  const a=.012+.018*Math.abs(v-.5)*2;          // 1.2%..3%
-  x.fillStyle=v<.5?'rgba(58,26,14,'+a.toFixed(3)+')':'rgba(255,226,186,'+a.toFixed(3)+')';
-  x.beginPath();x.moveTo(sx,sy+1);x.lineTo(sx+TW/2-1,sy+TH/2);x.lineTo(sx,sy+TH-1);x.lineTo(sx-TW/2+1,sy+TH/2);x.closePath();x.fill();
-}
-
 // ---------- floor decals: zone highlight and citizen halo, always under furniture and citizens ----------
 // Outer contour of the tile rectangle x0..x1, y0..y1 (its 4 outer corners), clipped to the plaza grid.
 function zonePath(z){
@@ -90,15 +70,7 @@ function arch([sx,sy],label,dir){
   x.fillStyle='#e9e4d8';x.font='7px monospace';x.fillText(label,bx-2,by-6);
 }
 function floor(){
-  const T=tiles();
-  for(let gy=0;gy<GH;gy++)for(let gx=0;gx<GW;gx++){const [sx,sy]=iso(gx,gy);
-    let k=(gx+gy)%2?T.b:T.a;
-    if(gx===0||gy===0||gx===GW-1||gy===GH-1)k=T.edge;
-    if(inZone(zone('gate'),gx,gy))k=T.gate;
-    x.drawImage(k,sx-TW/2,sy);
-    grain(gx,gy,sx,sy)}
-  for(let i=0;i<GW;i++){const [sx,sy]=iso(i,GH-1);R('#7a4128',sx-TW/2+1,sy+TH/2,TW/2,6)}
-  for(let i=0;i<GH;i++){const [sx,sy]=iso(GW-1,i);R('#5e321f',sx,sy+TH/2,TW/2-1,6)}
+  UC.ground.draw(x);      // grass, stone paths and the edges (ground.js), drawn once and copied every frame
   // research arch on the east edge
   const [ex,ey]=iso(GW-1,8);R('#2a2f3d',ex+2,ey-14,14,22);R('#6b707b',ex,ey-17,18,4);x.fillStyle='#e9e4d8';x.font='7px monospace';x.fillText('#research',ex-8,ey-20);
   // south gate posts
