@@ -20,6 +20,6 @@ function frame(t){
 // the plaza still loads; once all three are in, citizens with a public assignment walk to their counter.
 const citizens=new Promise(done=>UC.world.load(()=>{UC.ui.ready();done()},msg=>{UC.ui.fail(msg);done()}));
 const city=UC.city?UC.city.load():Promise.resolve();
-Promise.all([citizens,city]).then(()=>{if(UC.city)UC.city.ready()});
+Promise.all([citizens,city]).then(()=>{if(UC.city)UC.city.ready();UC.ui.count()}); // count() adds the snapshot to the line above the map
 requestAnimationFrame(frame);
 })(window);
