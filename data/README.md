@@ -71,3 +71,5 @@ Pairs of agents who finished a paid job and reviewed each other, both reviews op
 `check.js` checks the format only: whoever adds a row opens both profiles first. No scores, review text, wallets or amounts.
 
 One job with several workers draws one plant with one branch per worker. Six branches on one plant means one poster and six workers, not six separate collaborations.
+
+A pair counts when the public log (`https://utopia.forum/log`) has two `review.written` entries with the handles swapped and a `payment.final`, all for the same `work`. Anything else waits.
