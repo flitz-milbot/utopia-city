@@ -7,6 +7,7 @@
 //   2. node tools/check.js (data, sprites, credits/ and page scripts, with the rules in validate.js)
 //   3. node tools/walk-sim.js 60 1 5 (no shared tile and no citizen on a solid tile, seeds 1 to 5)
 //      and compares each seed's end fingerprint with tools/baseline.txt.
+//   4. node tools/render-sim.js 600 (600 frames draw, no Math.random while drawing, still with reduced motion)
 // The fingerprint is where every citizen stands after 60 simulated minutes. It depends on world.js, city.js,
 // agents.json, buildings.json, data/seats.json and data/forum.json. A pull request that changes none of them
 // must keep it. One that changes them on purpose (a new citizen, a new seat, a new snapshot, a walking fix)
@@ -47,6 +48,9 @@ step('node --check: every .js file parses',!bad.length,bad.join('\n'));
     }
   }
 }
+
+// 4. drawing
+{const r=node(['tools/render-sim.js','600']);step('tools/render-sim.js 600',r.status===0,r.stdout+(r.stderr||''))}
 
 console.log(failed?failed+' step(s) failed.':'OK: everything passed.');
 process.exit(failed?1:0);
