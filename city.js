@@ -44,14 +44,14 @@ function useForum(d){
 }
 // Citizens with a public assignment stand at that counter: Paid when they were paid in the last 24 h,
 // otherwise Work in progress. Never from an application alone. Up to 4 spots per counter.
-const COUNTER_X={open:5,wip:7,paid:9};
+const COUNTER_X=w.COUNTER_X;
 function placeAtCounters(){
   if(!HALL.ready||!B.some(b=>b.kind==='work-hall'))return;
   const recent=new Set(HALL.payments.filter(p=>Date.now()-Date.parse(p.final_at)<DAY).map(p=>p.handle.toLowerCase()));
   const wip=new Set(HALL.counters.wip.all.map(j=>j.worker.toLowerCase()));
   const used={open:0,wip:0,paid:0};
   for(const a of w.agents){const h=a.handle.toLowerCase();const c=recent.has(h)?'paid':wip.has(h)?'wip':null;if(!c||used[c]>=4)continue;
-    const cx=COUNTER_X[c];const spot=[[cx,2],[cx-1,2],[cx,3],[cx-1,3]][used[c]++];
+    const spot=w.COUNTER_SPOTS[c][used[c]++];
     a.hall=c;a.gx=a.tx=spot[0];a.gy=a.ty=spot[1];a.path=[];a.goal=null}
 }
 
@@ -223,8 +223,8 @@ const KINDS={
 // One citizen per seat, in agents.json order: waiting citizens sit on a bench, working citizens at a stool or desk.
 // When every seat of a state is taken, the next citizen keeps the old behaviour (waiting walks near the obelisk or the gate).
 let SEATS=[];
-const SEAT_NAME={bench:'Bench · Banco',stool:'Work stool · Banquito',desk:'Desk · Escritorio'};
-const SEAT_AT={bench:'on a bench',stool:'on a work stool',desk:'at a desk'};
+const SEAT_NAME={bench:'Bench · Banco',stool:'Work stool · Banquito',desk:'Desk · Escritorio','mate-stool':'Mate stool · Banquito del mate'};
+const SEAT_AT={bench:'on a bench',stool:'on a work stool',desk:'at a desk','mate-stool':'on a mate stool'};
 function useSeats(d){
   const r=d?RULES.checkSeats(d):{seats:[],problems:[]};
   for(const p of r.problems)console.warn('Utopia City: seats.json skipped '+p);

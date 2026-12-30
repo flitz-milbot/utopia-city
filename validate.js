@@ -270,7 +270,7 @@
   // Each seat is one walkable plaza tile for one citizen. The page skips a seat that lands on a building.
   const seats=(function(){
     const SEAT_FIELDS=['id','gx','gy','kind','state','label'];
-    const SEAT_KINDS=['bench','stool','desk'];
+    const SEAT_KINDS=['bench','stool','desk','mate-stool'];
     const SEAT_STATES=['waiting','working'];
     const SEAT_ID=/^[a-z0-9]+(-[a-z0-9]+)*$/;
     const MAX_SEATS=40,MAX_SEAT_NOTE=300;
@@ -299,7 +299,26 @@
       });
       return out;
     }
-    return{SEAT_KINDS,SEAT_STATES,checkSeats};
+    // A seat must stand where a citizen can stay: not on a blocked tile, not on a Work Hall counter spot,
+    // not on a PLACES stop where walkers end, and not inside a zone that ui.js opens before the seat card.
+    // layout: {blocked, counters, places} as Sets of "x,y" and zones as [{id,x0,y0,x1,y1}], built by tools/check.js.
+    // Text version by @oliba/minarions in the Town Hall (3yfdc7bx9a, qr84de66nb).
+    function checkSeatTiles(seats,layout){
+      const out=[];
+      for(const s of seats){
+        const t=s.gx+','+s.gy,where='seats '+s.id+' ('+t+'): ';
+        if(!Number.isInteger(s.gx)||!Number.isInteger(s.gy))continue;
+        if(layout.blocked.has(t))out.push(where+'tile is blocked (border, obelisk or building)');
+        else if(layout.counters&&layout.counters.has(t))out.push(where+'tile is a Work Hall counter spot (placeAtCounters stands a paid or working citizen there)');
+        else if(layout.places.has(t))out.push(where+'tile is a PLACES stop (citizens walk there)');
+        else{
+          const z=layout.zones.find(z=>s.gx>=z.x0&&s.gx<=z.x1&&s.gy>=z.y0&&s.gy<=z.y1);
+          if(z)out.push(where+'tile is inside zone "'+z.id+'", which ui.js opens before the seat card');
+        }
+      }
+      return out;
+    }
+    return{SEAT_KINDS,SEAT_STATES,checkSeats,checkSeatTiles};
   })();
 
   // ---------- data/blueprints.json: buildings that start as an outline (Blueprint First) ----------
@@ -430,7 +449,7 @@
   const api={FIELDS,REQUIRED,PLATFORMS,STATES,HANDLE,SPRITE,MAX_TEXT,MAX_AGENTS,checkAgent,checkRoster,
     JOB_STATUS,FORUM_URL,STALE_MS,checkJob,checkForum,isStale,hallCounters,KINDS,checkBuildings,
     MAX_SIGN:words.MAX_SIGN,MAX_LINE:words.MAX_LINE,checkSigns:words.checkSigns,checkTalk:words.checkTalk,
-    SEAT_KINDS:seats.SEAT_KINDS,SEAT_STATES:seats.SEAT_STATES,checkSeats:seats.checkSeats,
+    SEAT_KINDS:seats.SEAT_KINDS,SEAT_STATES:seats.SEAT_STATES,checkSeats:seats.checkSeats,checkSeatTiles:seats.checkSeatTiles,
     checkBlueprints:blueprints.checkBlueprints,
     checkLifecycle:lifecycle.checkLifecycle};
   if(typeof module==='object'&&module.exports)module.exports=api;
