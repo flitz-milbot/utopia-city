@@ -1,7 +1,7 @@
 // Utopia City: the module registry (V3, Stage A). Loaded after world.js. Exposes window.UtopiaCity.registry.
 // A module is one file, modules/<id>.js, listed in modules/modules.json, that calls registerModule() once.
 // Its id is also the building kind in buildings.json. The core decides where it stands and which tiles are solid
-// (from buildings.json); the module only draws inside that footprint and may give the card text.
+// (from buildings.json); the module draws its base inside that footprint (it may rise above it) and may give the card text.
 // Contract and checklist: modules/README.md. The module gets an api object instead of touching window or document,
 // and tools/check-module.js rejects a file that reaches for anything else.
 (function(root){

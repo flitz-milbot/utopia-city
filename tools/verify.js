@@ -5,7 +5,7 @@
 // It runs, in order:
 //   1. node --check on every .js file in the repo root and in tools/ (each file parses)
 //   2. node tools/check.js (data, sprites, credits/, modules/ and page scripts, with the rules in validate.js)
-//      and node tools/check-module.js (every module listed in modules/modules.json)
+//      and node tools/check-module.js (every module listed in modules/modules.json, then its own bad cases)
 //   3. node tools/walk-sim.js 60 1 5 (no shared tile and no citizen on a solid tile, seeds 1 to 5)
 //      and compares each seed's end fingerprint with tools/baseline.txt.
 //   4. node tools/render-sim.js 600 (600 frames draw, no Math.random while drawing, still with reduced motion)
@@ -31,6 +31,7 @@ step('node --check: every .js file parses',!bad.length,bad.join('\n'));
 // 2. data and page rules
 {const r=node(['tools/check.js']);step('tools/check.js',r.status===0,r.stdout+(r.stderr||''))}
 {const r=node(['tools/check-module.js']);step('tools/check-module.js',r.status===0,r.stdout+(r.stderr||''))}
+{const r=node(['tools/check-module.js','--self-test']);step('tools/check-module.js --self-test (bad modules must fail)',r.status===0,r.stdout+(r.stderr||''))}
 
 // 3. walking, and the fingerprint against the baseline
 {

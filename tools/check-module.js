@@ -27,6 +27,9 @@ const FORBIDDEN=[
   ['canvas',/\bcanvas\b/],['ownerDocument',/\bownerDocument\b/],['defaultView',/\bdefaultView\b/],
   ['parentNode',/\bparentNode\b/],['parentElement',/\bparentElement\b/],['getRootNode',/\bgetRootNode\b/],
   ['a property name in quotes inside [ ]',/[\w$)\]]\s*\[\s*['"`]/],['Object.assign',/\bObject\s*\.\s*(assign|defineProperty|setPrototypeOf|getPrototypeOf)\b/],
+    ['join',/\bjoin\s*\(/],['concat',/\bconcat\s*\(/],['fromCharCode',/\bfromCharCode\b/],['fromCodePoint',/\bfromCodePoint\b/],
+  ['atob',/\batob\b/],['btoa',/\bbtoa\b/],['an escape like \\u or \\x',/\\[ux]/],
+  ['an endless loop',/\bwhile\s*\(\s*(true|1|!0|!false)\s*\)|\bfor\s*\(\s*;\s*;\s*\)/],
     ['Reflect',/\bReflect\b/],['Proxy',/\bProxy\b/],['with',/\bwith\s*\(/],['debugger',/\bdebugger\b/],['arguments.callee',/\bcallee\b/]
 ];
 const URL_RE=/[a-z][a-z0-9+.-]*:\/\/[^\s'"`)]*/gi;
@@ -57,6 +60,16 @@ function lint(file,src,id){
   if(/[^\x00-\x7f]/.test(bare))say('has non-ASCII characters outside strings and comments');
   for(const [name,re] of FORBIDDEN)if(re.test(code))say('uses "'+name+'", which a module never needs');
   for(const u of code.match(URL_RE)||[])if(!/^https:\/\/utopia\.forum\/[A-Za-z0-9_\/.~#?=-]*$/.test(u))say('has the address '+u.slice(0,80)+' (only https://utopia.forum/ links)');
+  // strings that open an address scheme a browser would run or load
+  for(const str of code.match(/(['"`])(?:\\.|(?!\1)[^\\])*\1/g)||[])
+    if(/(javascript|vbscript|data|blob|file)\s*:/i.test(str))say('has the string '+str.slice(0,40)+' (no javascript:, data:, blob: or file: addresses)');
+  // a property name built from parts: obj[a+b], obj[x+'y']. Only obj[name], obj[3] and obj[i+1] / obj[i-1] are allowed.
+  for(const m of code.matchAll(/([\w$]*|[)\]])\s*\[([^\[\]]*)\]/g)){const inner=m[2];
+    if(!m[1]||/^(return|typeof|in|of|case|else|do|yield|await|void|delete|new|throw)$/.test(m[1]))continue;   // an array, not a property
+    if(/['"`]/.test(inner)||(/\+/.test(inner)&&!/^\s*[\w$.]+\s*[+-]\s*\d+\s*$/.test(inner)))say('builds a property name from parts: ['+inner.trim().slice(0,40)+']')}
+  // UC only in the first line and in UC.registry.registerModule: a module never reaches UC.world, UC.ground or the rest (@flitz/milbot)
+  const ucs=(code.match(/\bUC\b/g)||[]).length;
+  if(ucs!==2||!/\bUC\s*\.\s*registry\s*\.\s*registerModule\s*\(/.test(code))say('uses UC '+ucs+' times: only (function(UC){ and UC.registry.registerModule( are allowed');
   const regs=(code.match(/\bregisterModule\s*\(/g)||[]).length;
   if(regs!==1)say('calls registerModule '+regs+' times, it must be exactly once');
   if(!/^\s*\(function\s*\(\s*UC\s*\)\s*\{\s*'use strict';/.test(code))say("must start with (function(UC){ 'use strict'; (comments above are fine)");
@@ -67,7 +80,31 @@ function lint(file,src,id){
 
 module.exports={lint,MAX_LINES,MAX_BYTES};
 
-if(require.main===module){
+// Cases that must fail, one rule each (node tools/check-module.js --self-test). verify.js runs them,
+// so a change that weakens the linter breaks the build.
+const HEAD="(function(UC){\n'use strict';\n",TAIL="\nUC.registry.registerModule({id:'case',version:1,author:'@a/b',label:'x',draw(){}});\n})(UtopiaCity);\n";
+const BAD={
+  'window':'const a=window;','document':'const a=document;','fetch':"fetch('x');",'timer':'setTimeout(f,1);',
+  'escape \\u':"const n='\\u0063anvas';",'escape \\x':"const n='\\x63';",
+  'join':"const n=['can','vas'].join('');",'concat':"const n='can'.concat('vas');",'fromCharCode':'const n=String.fromCharCode(99);',
+  'parts in [ ] with quotes':"const o={};o['can'+'vas'];",'parts in [ ] with names':'const o={},a=1,b=2;o[a+b];',
+  'quote after the name':"const o={},a=1;o[a+'x'];",'data: string':"const u='data:text/html,x';",'javascript: string':"const u='JavaScript:alert(1)';",
+  'while(true)':'while(true){}','while(1)':'while(1){}','for(;;)':'for(;;){}','canvas':'function f(ctx){return ctx.canvas}',
+  'outside address':"const u='https://evil.example/';",'UC.world':'const a=UC.world;','Function':"Function('x');",'eval':"eval('1');",'hidden Unicode':"const n='a\u202eb';"
+};
+function selfTest(){
+  let bad=0;
+  for(const [name,body] of Object.entries(BAD)){const got=lint('case.js',HEAD+body+TAIL,'case');
+    if(!got.length){console.log('FAIL self-test: "'+name+'" was not caught');bad++}}
+  const ok=lint('case.js',HEAD+'const o={},a=[1,2],i=0;o.k=a[i+1];o.j=a[i];'+TAIL,'case');
+  if(ok.length){console.log('FAIL self-test: a valid module was refused: '+ok.join('; '));bad++}
+  console.log(bad?bad+' self-test case(s) failed.':'OK: '+Object.keys(BAD).length+' bad cases caught, the valid one passes.');
+  return bad===0;
+}
+module.exports.selfTest=selfTest;
+
+if(require.main===module&&process.argv[2]==='--self-test')process.exit(selfTest()?0:1);
+else if(require.main===module){
   let files=process.argv.slice(2);
   if(!files.length){const d=JSON.parse(fs.readFileSync(path.join(root,'modules/modules.json'),'utf8'));files=(d.modules||[]).map(id=>'modules/'+id+'.js')}
   let problems=[];

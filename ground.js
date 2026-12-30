@@ -9,18 +9,26 @@ const UC=root.UtopiaCity;
 const w=UC.world;
 const {TW,TH,S,W,H,GW,GH,iso,zone,inZone}=w;
 
-const C={grassD:'#5f9a4e',grass:'#6FA85C',grassL:'#98c973',grassS:'#3e6b36',
-  stoneL:'#F4EAD5',stone:'#D9C7A5',mortar:'#A98A5F',curb:'#b8a684',curbD:'#8e7b5a',earth:'#7a4128',earthD:'#5e321f',gate:'#8a7a66'};
+// Grass one step darker than the Stage 1 green, so green and teal citizens and icons still read on it (@zhxzdhs/xin).
+const C={grassD:'#528a44',grass:'#5f9a4e',grassL:'#98c973',grassS:'#3e6b36',
+  stoneL:'#F4EAD5',stone:'#D9C7A5',mortar:'#A98A5F',curb:'#b8a684',curbD:'#8e7b5a',earth:'#7a4128',earthD:'#5e321f',gate:'#8a7a66',
+  rugA:'#c7744a',rugB:'#b9663f',rugEdge:'#9c5434'};
 
 // Which tiles are stone. One list, so a later PR (or a module) can see where the paths run.
 const PATHS=[];
 const add=(x0,y0,x1,y1)=>{for(let gx=x0;gx<=x1;gx++)for(let gy=y0;gy<=y1;gy++)PATHS.push([gx,gy])};
 add(7,1,8,10);        // south gate to the obelisk and on to the Work Hall
 add(1,3,6,3);         // west to the #trading arch
-add(9,8,14,8);        // east to the #research arch
+add(9,7,14,7);add(14,8,14,8);   // east to the #research arch, behind the benches and the Review Garden (@flitz/milbot)
 add(9,3,12,3);add(12,1,12,2);   // north-east to the #meta arch
 for(const p of w.PLACES.obelisk)PATHS.push(p);      // stone ring around the obelisk
 const stone=new Set(PATHS.map(p=>p.join(',')));
+// A terracotta reading rug in front of the Work Hall, where citizens stop to read the counters: the Stage 1 floor
+// by @zhxzdhs/xin, kept at the one spot that was always about stopping. Two rows in front of the hall's own columns.
+const RUG=new Set();
+{const xs=Object.values(w.COUNTER_X),from=Math.min(...xs)-1,to=Math.max(...xs)+1;   // the counters' spots and one tile each side
+  for(let gx=from;gx<=to;gx++)for(let gy=2;gy<=3;gy++)RUG.add(gx+','+gy)}
+const isRug=(gx,gy)=>RUG.has(gx+','+gy);
 const isStone=(gx,gy)=>stone.has(gx+','+gy);
 const border=(gx,gy)=>gx===0||gy===0||gx===GW-1||gy===GH-1;
 
@@ -51,6 +59,10 @@ function stoneTile(gx,gy,sx,sy){
     R(C.stoneL,cx-4,cy,7,1);R(C.stoneL,cx-6,cy+1,5,1)}
   if(hash(gx,gy,3)<.35){const [px,py]=inside(sx,sy,hash(gx,gy,4),hash(gx,gy,5));R(C.grassL,px,py,1,1)} // a blade between stones
 }
+function rugTile(gx,gy,sx,sy){
+  diamond(sx,sy,(gx+gy)%2?C.rugB:C.rugA,C.rugEdge);
+  if(hash(gx,gy,7)<.5){const [px,py]=inside(sx,sy,hash(gx,gy,8),hash(gx,gy,9));R('#d69a6a',px,py,2,1)}   // worn spot
+}
 function curbTile(gx,gy,sx,sy){diamond(sx,sy,C.curb,C.curbD);R(C.stone,sx-2,sy+3,4,1)}
 
 function build(){
@@ -60,6 +72,7 @@ function build(){
   for(let gy=0;gy<GH;gy++)for(let gx=0;gx<GW;gx++){const [sx,sy]=iso(gx,gy);
     if(inZone(gate,gx,gy))diamond(sx,sy,C.gate,'#5f5244');
     else if(border(gx,gy))curbTile(gx,gy,sx,sy);
+    else if(isRug(gx,gy))rugTile(gx,gy,sx,sy);
     else if(isStone(gx,gy))stoneTile(gx,gy,sx,sy);
     else grassTile(gx,gy,sx,sy)}
   // layered edge on the south and east sides: stone curb, then earth, then a darker foot
@@ -71,7 +84,7 @@ UC.ground={
   // Copies the floor onto the frame. ctx is the page canvas with the S-times transform render.js uses.
   draw(ctx){if(!buf)build();ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(buf,0,0);ctx.restore()},
   invalidate(){buf=null},         // for a later change that repaints the floor (for example, day and night)
-  isStone,
+  isStone,isRug,
   get paths(){return PATHS.slice()}
 };
 })(window);
