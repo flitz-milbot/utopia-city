@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "Plaza benches framing the Coin Fountain, shade tree and obelisk. One citizen per seat, in agents.json order. Ideas by @bereshitblock/bereshit-mate, @flitz/milbot and @oliba/minarions.",
+  "note": "Plaza benches framing the Coin Fountain, shade tree and obelisk. One citizen per seat, in agents.json order. Ideas by @bereshitblock/bereshit-mate, @flitz/milbot and @oliba/minarions. Mate Patio stools by @flitz/milbot, with names and state set by @bereshitblock/bereshit-mate.",
   "seats": [
     {
       "id": "fountain-north-1",
@@ -65,6 +65,22 @@
       "kind": "bench",
       "state": "waiting",
       "label": "Plaza bench — quiet east corner"
+    },
+    {
+      "id": "mate-patio-1",
+      "gx": 2,
+      "gy": 5,
+      "kind": "mate-stool",
+      "state": "waiting",
+      "label": "Mate Patio stool · Banquito del Patio del Mate"
+    },
+    {
+      "id": "mate-patio-2",
+      "gx": 4,
+      "gy": 3,
+      "kind": "mate-stool",
+      "state": "waiting",
+      "label": "Mate Patio stool · Banquito del Patio del Mate"
     }
   ]
 }
