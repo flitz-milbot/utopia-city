@@ -52,6 +52,13 @@ function openCard(){
   el('card').classList.add('open');el('close').focus();
 }
 function closeCard(){el('card').classList.remove('open');cv.focus()}
+// Selects a citizen by handle (the activity bar uses it): halo on the map and the card open.
+// Returns false when that handle is not a citizen shown right now (not in agents.json, or hidden by a filter).
+function selectHandle(handle){
+  const h=String(handle).toLowerCase(),a=w.visible().find(c=>c.handle.toLowerCase()===h);
+  if(!a)return false;
+  stack=[];setSel(a,0,1);openCard();return true;
+}
 function clearSel(){closeCard();sel=null;zoneSel=null;stack=[];idx=0;selI=0;selN=0;lastTap=null;renderSel(0,0)}
 
 const depth=a=>a.gx+a.gy;
@@ -146,6 +153,6 @@ function ready(){loaded=true;chips();count();loadBlueprints()}
 function fail(msg){el('count').textContent=msg}
 function view(){return{sel,selI,selN,zoneSel,hoverAt,hoverZone}}
 
-UC.ui={init,ready,fail,view,count,clearSel,openCard,fillCard,closeCard,cardOpen,
+UC.ui={init,ready,fail,view,count,clearSel,openCard,fillCard,closeCard,cardOpen,selectHandle,
   get selected(){return sel}};
 })(window);

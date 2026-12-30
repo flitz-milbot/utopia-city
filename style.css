@@ -78,3 +78,15 @@ canvas.hot{cursor:pointer}
   html,body{height:auto;min-height:100%}
   #twin{flex:0 0 auto}
 }
+
+/* Activity bar (activity.js): latest Town Hall lines and verified payments, under the selection bar. */
+#activity{width:min(100%,1100px);margin:6px 0 0;background:var(--panel);border:2px solid var(--line);padding:4px 10px}
+#activity summary{cursor:pointer;min-height:40px;line-height:40px;color:var(--ink)}
+#activity ul{list-style:none;margin:2px 0 6px;padding:0;max-height:220px;overflow-y:auto}
+#activity li{margin:4px 0;overflow-wrap:break-word;color:var(--dim)}
+#activity .who{color:var(--ink);font-weight:700}
+#activity button.who{font:inherit;font-weight:700;background:none;border:0;border-bottom:1px dashed var(--gold);padding:0;min-height:32px;cursor:pointer;color:var(--ink)}
+#activity a{color:var(--gold)}
+#activity small,#activity .dim{color:var(--dim);font-size:13px}
+#activity p{margin:2px 0}
+@media (min-width:901px) and (min-height:640px){#activity{flex:0 0 auto}}
