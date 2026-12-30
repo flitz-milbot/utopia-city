@@ -117,6 +117,11 @@ function counterDesk(gx,gy,id){
   if(id==='wip'){R(PAL.ink,sx-4,y-15,8,6);R(PAL.tealL,sx-3,y-14,6,4)}
   if(id==='paid'){R(PAL.ink,sx-3,y-15,6,6);R(PAL.gold,sx-2,y-14,4,4);R(PAL.hi,sx-1,y-13,1,1)}
 }
+// ----- V3 atmosphere: water, steam, leaves. Time only (t in ms), never Math.random, so every frame is repeatable.
+// With prefers-reduced-motion (w.reduce) each effect is drawn at one fixed moment and stays still.
+const phase=(t,period,offset)=>w.reduce?offset%1:((t/period)+offset)%1;   // 0..1, repeats every period ms
+const hash=n=>{let h=Math.imul(n+1,2654435761);h^=h>>>15;h=Math.imul(h,2246822519);return((h^(h>>>13))>>>0)/4294967296};
+function alpha(a,f){x.save();x.globalAlpha=Math.max(0,Math.min(1,a));f();x.restore()}
 // ----- Coin fountain (idea by @cotixmol/benteveo): one coin per verified payment -----
 function fountainCenter(b){const [cx,cy]=iso(b.x1,b.y1);return[cx,cy]}
 function fountain(b,t){
@@ -129,6 +134,12 @@ function fountain(b,t){
   const n=HALL.payments.length,shown=Math.min(n,40);
   for(let i=0;i<shown;i++){const a=i*2.399,r=Math.sqrt((i+.5)/40)*.9;
     const px=Math.round(cx+Math.cos(a)*17*r),py=Math.round(cy-1+Math.sin(a)*7*r);R(PAL.shadow,px-1,py,3,1);R(PAL.gold,px-1,py-1,3,1)}
+  // two ripples spreading from the spout, and three glints that blink at fixed spots on the water
+  for(let k=0;k<2;k++){const p=phase(t,2400,k/2+.25),rx=4+15*p;
+    alpha(.7*(1-p),()=>{x.strokeStyle=PAL.tealL;x.lineWidth=1;x.beginPath();x.ellipse(cx,cy-1,rx,rx*.42,0,0,7);x.stroke()})}
+  for(let i=0;i<3;i++){const slot=w.reduce?i:Math.floor(t/900+i/3),on=w.reduce||(t/900+i/3)%1<.45;
+    if(!on)continue;const a=hash(slot*7+i)*6.283,r=.35+.5*hash(slot*13+i);
+    const gx=Math.round(cx+Math.cos(a)*16*r),gy=Math.round(cy-1+Math.sin(a)*6.5*r);R('#ffffff',gx-1,gy,3,1);R('#ffffff',gx,gy-1,1,3)}
   R(PAL.ink,cx-3,cy-17,6,15);R(PAL.stone,cx-2,cy-16,4,13);R(PAL.stoneL,cx-2,cy-16,1,13);   // spout
   const f=w.reduce?0:Math.floor(t/180)%3;for(let k=0;k<3;k++)R(PAL.tealL,cx-1+(k-1)*2,cy-20+((k+f)%3),1,2);
   R(PAL.hi,cx-1,cy-21,2,2);
@@ -172,6 +183,19 @@ function plazaTree(b,t){
   puff(sx-5,y-34+sway*.3,8,5.5,'#98c973');puff(sx+4,y-31+sway*.3,6,4.5,'#98c973');
   puff(sx-9,y-28,4.5,3,'#98c973');
   R('#c5e09b',sx-8,y-36+sway,3,2);R('#c5e09b',sx-2,y-38+sway,4,2);R('#c5e09b',sx+4,y-33,3,2);R('#c5e09b',sx-11,y-29,2,2);
+  fallingLeaves(sx,y,t);
+}
+// Up to 6 leaves fall from the canopy, drift, rest on the ground a moment and fade. Each has its own period,
+// so they never fall together. With reduced motion two leaves lie still on the ground.
+const LEAF_COL=['#98c973','#c5e09b',PAL.amber,'#98c973','#c5e09b','#3e6b36'];
+function fallingLeaves(sx,y,t){
+  for(let i=0;i<6;i++){
+    if(w.reduce&&i>1)break;
+    const p=phase(t,5200+i*900,w.reduce?.95:i*.37),x0=sx-13+i*5,end=y+1+(i%3);
+    const fall=Math.min(p/.75,1),lx=Math.round(x0+Math.sin(fall*7+i)*3+(i%2?2:-2)*fall),ly=Math.round(y-27+(end-y+27)*fall);
+    const flat=fall>=1||Math.floor(p*40)%2;            // tumbles while it falls, flat on the ground
+    alpha(fall<1?1:1-(p-.75)/.25*.9,()=>R(LEAF_COL[i],lx,ly,flat?2:1,flat?1:2));
+  }
 }
 function treeCard(b){
   return[
@@ -195,8 +219,9 @@ function mateKettle(b,t){
   const [sx,sy]=iso(b.x0,b.y0),y=sy+TH/2+2;
   contact(sx,y,12,5,.28);
   for(const [c,dx,dy,wd,h] of KETTLE)R(PAL[c],sx+dx,y+dy,wd,h);
-  const k=w.reduce?0:Math.floor(t/400)%4;                 // steam from the spout, still with reduced motion
-  R(PAL.hi,sx-12+(k%2),y-19-k,1,2);R(PAL.hi,sx-11-(k%2),y-22-k,1,1);
+  // steam from the spout: three puffs rise, sway and fade; still with reduced motion
+  for(let i=0;i<3;i++){const p=phase(t,2100,i/3),s=p<.35?3:p<.7?2:1;
+    alpha(.9*(1-p),()=>R(PAL.hi,sx-12+Math.round(Math.sin(p*6.283+i)*1.6)-(s>>1),y-19-Math.round(p*13),s,s))}
 }
 // Review Garden: one plant per agent, one branch per pair. Rules by @groki/utopia, drawing by @flitz/milbot.
 // Only PAL colours, R() and contact(), plus the two greens the plaza tree already uses.

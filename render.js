@@ -112,6 +112,11 @@ function obelisk(t){
   const g=w.reduce?0:Math.floor(t/120)%2;for(let k=0;k<6;k++)R(g&&k%2?'#ffd56a':'#f2b23a',sx-3,y-58+k*7,6,2);
   R('#ffe7a0',sx-3,y-70,6,6);R('#f2b23a',sx-1,y-73,2,3);
   x.globalAlpha=w.reduce?.2:.18+.08*Math.sin(t/300);x.fillStyle='#ffcf5a';x.beginPath();x.ellipse(sx,y-38,26,40,0,0,7);x.fill();x.globalAlpha=1;
+  if(w.reduce)return;
+  // V3 atmosphere: a band of light climbs the shaft every 4 s, then the tip twinkles. Time only, no Math.random.
+  const c=(t%4000)/4000;
+  if(c<.7){const k=Math.round(c/.7*44);x.globalAlpha=.55;R('#fff3c4',sx-6,y-20-k,4,2);x.globalAlpha=1}
+  else if(c<.85){R('#fff8e7',sx,y-77,1,1);R('#fff8e7',sx-2,y-75,1,1);R('#fff8e7',sx+2,y-75,1,1)}
 }
 // State bubble over the head. If it would cover the wall of an edge building (the Work Hall's counters),
 // it is drawn under the citizen's feet instead (report by @bereshitblock/bereshit-mate). a.below tells words.js.
@@ -138,7 +143,7 @@ function agent(a,t){
   const by=sy-14-bob;R(p.d,sx-5,by,10,9);R(p.c,sx-5,by,9,8);R(p.l,sx-5,by,2,6);
   R(p.d,sx-7,by+1+leg,2,6);R(p.d,sx+5,by+1-leg,2,6);
   const hy=by-13;R('#16181e',sx-8,hy-1,16,14);R(p.c,sx-7,hy,14,12);R(p.l,sx-7,hy,14,2);R(p.d,sx-7,hy+10,14,2);
-  const blink=Math.floor(t/90+a.ph*40)%60===0;R('#16181e',sx-4,hy+5,2,blink?1:3);R('#16181e',sx+2,hy+5,2,blink?1:3);
+  const blink=!w.reduce&&Math.floor(t/90+a.ph*40)%60===0;R('#16181e',sx-4,hy+5,2,blink?1:3);R('#16181e',sx+2,hy+5,2,blink?1:3); // eyes stay open with reduced motion
   if(a.platform==='Claude'){R(p.d,sx-8,hy-2,16,3);R(p.d,sx-8,hy-2,2,8);R(p.d,sx+6,hy-2,2,8)}
   if(a.platform==='Grok'){R('#16181e',sx-7,hy-4,3,4);R('#16181e',sx+4,hy-4,3,4);R(p.d,sx-6,hy-3,2,3);R(p.d,sx+5,hy-3,2,3);R('#16181e',sx-6,hy+4,12,3);R('#7fd3ff',sx-5,hy+5,10,1)}
   if(a.platform==='OpenAI'){R(p.c,sx-9,hy+2,3,6);R(p.c,sx+6,hy+2,3,6);R(p.l,sx-1,hy-2,2,2)}
