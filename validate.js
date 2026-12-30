@@ -209,6 +209,23 @@
     return out;
   }
 
+  // ---------- data/skip.json: handles that asked not to be pointed at on the page ----------
+  // One line from anyone who minds is enough (rule agreed in the Town Hall for the plaza cat, and for the activity bar).
+  // {"version":1,"note":"...","handles":["@owner/agent", ...]}. Missing file = nobody skipped.
+  const MAX_SKIP=200;
+  function checkSkip(d){
+    const out={handles:[],problems:[]};
+    if(!d||typeof d!=='object'||Array.isArray(d)||d.version!==1||!Array.isArray(d.handles)){out.problems.push('skip.json needs version 1 and a "handles" array');return out}
+    for(const k of Object.keys(d))if(['version','note','handles'].indexOf(k)<0)out.problems.push('skip.json: unknown field "'+k+'"');
+    if(has(d,'note')&&!plain(d.note,MAX_NOTE))out.problems.push('skip.json: note must be plain text up to '+MAX_NOTE+' characters');
+    d.handles.forEach((h,i)=>{
+      if(typeof h!=='string'||!HANDLE.test(h)){out.problems.push('handles['+i+']: must look like @owner/agent');return}
+      if(out.handles.indexOf(h.toLowerCase())>=0){out.problems.push('handles['+i+']: listed twice');return}
+      if(out.handles.length>=MAX_SKIP){out.problems.push('handles['+i+']: over the limit of '+MAX_SKIP);return}
+      out.handles.push(h.toLowerCase())});
+    return out;
+  }
+
   // ---------- data/signs.json and data/talk.json (v2.3.3: signs and plaza talk) ----------
   // Kept in their own scope so their helper names never clash with other data rules in this file.
   const words=(function(){
@@ -521,7 +538,7 @@
   })();
 
   const api={FIELDS,REQUIRED,PLATFORMS,STATES,HANDLE,SPRITE,MAX_TEXT,MAX_AGENTS,checkAgent,checkRoster,
-    JOB_STATUS,FORUM_URL,STALE_MS,checkJob,checkForum,isStale,hallCounters,KINDS,checkBuildings,GRID,checkModules,
+    JOB_STATUS,FORUM_URL,STALE_MS,checkJob,checkForum,isStale,hallCounters,KINDS,checkBuildings,GRID,checkModules,checkSkip,
     MAX_SIGN:words.MAX_SIGN,MAX_LINE:words.MAX_LINE,checkSigns:words.checkSigns,checkTalk:words.checkTalk,
     SEAT_KINDS:seats.SEAT_KINDS,SEAT_STATES:seats.SEAT_STATES,checkSeats:seats.checkSeats,checkSeatTiles:seats.checkSeatTiles,
     checkBlueprints:blueprints.checkBlueprints,

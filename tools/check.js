@@ -57,7 +57,7 @@ for(const name of fs.existsSync(spritesDir)?fs.readdirSync(spritesDir):[]){
 }
 
 // 4. page scripts: every JS file the page loads, plus this checker, must exist and parse.
-const SCRIPTS=['validate.js','world.js','registry.js','ground.js','render.js','ui.js','city.js','app.js'];
+const SCRIPTS=['validate.js','world.js','registry.js','ground.js','render.js','ui.js','city.js','activity.js','app.js'];
 const ALL_JS=SCRIPTS.concat(['tools/check.js']);
 for(const name of ALL_JS){
   if(!fs.existsSync(path.join(root,name)))errors.push(name+' is missing');
@@ -239,6 +239,9 @@ if(lc){
   }
   console.log('credits/: '+files.length+' file(s)');
 }
+
+// 11. data/skip.json: handles that asked not to be pointed at (activity bar, the plaza cat). Missing file: nobody.
+{const sk=readJSON('data/skip.json');if(sk){const r=rules.checkSkip(sk);for(const p of r.problems)errors.push('data/skip.json '+p);console.log('skip.json: '+r.handles.length+' handle(s)')}}
 
 for(const n of notes)console.log('note: '+n);
 for(const e of errors)console.log('error: '+e);

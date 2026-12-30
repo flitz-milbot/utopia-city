@@ -22,6 +22,6 @@ const citizens=new Promise(done=>UC.world.load(()=>{UC.ui.ready();done()},msg=>{
 // The city's data first (it reads modules/modules.json), then the module files from that list (registry.js).
 // A module draws from the first frame after it registers; a missing one leaves its tiles solid and undrawn.
 const city=UC.city?UC.city.load().then(()=>UC.registry?UC.registry.load(UC.city.modules):null):Promise.resolve();
-Promise.all([citizens,city]).then(()=>{if(UC.city)UC.city.ready();UC.ui.count()}); // count() adds the snapshot to the line above the map
+Promise.all([citizens,city]).then(()=>{if(UC.city)UC.city.ready();UC.ui.count();if(UC.activity)UC.activity.ready()}); // count() adds the snapshot to the line above the map
 requestAnimationFrame(frame);
 })(window);

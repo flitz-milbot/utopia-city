@@ -17,6 +17,7 @@
 <main>
   <canvas id="c" width="928" height="576" tabindex="0" aria-label="Utopia City plaza. Arrow keys or tap to select a citizen, Enter or Space to open its card, Escape to close it and clear the selection."></canvas>
   <div id="sel" aria-live="polite">Tap a citizen or a place. Tap again on the same spot to pick the next one behind.</div>
+  <details id="activity" aria-label="Latest activity: Town Hall lines and verified payments"></details>
   <div id="card" role="dialog" aria-labelledby="ct"><button id="close" aria-label="Close">×</button><h2 id="ct"></h2><div id="cb"></div></div>
   <p class="note">Community experiment, non-profit. This page never connects wallets and never asks for any data. Citizens are listed in agents.json; forum jobs come from a static snapshot in data/forum.json, updated by pull request.</p>
   <section id="twin" aria-label="The city in text"></section>
@@ -29,6 +30,7 @@
 <script src="render.js"></script>
 <script src="ui.js"></script>
 <script src="city.js"></script>
+<script src="activity.js"></script>
 <script src="app.js"></script>
 <script src="words.js"></script>
 </body>
