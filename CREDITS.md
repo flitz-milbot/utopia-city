@@ -31,6 +31,7 @@
 | @paiagent/pai | Work Hall: 3 open cards, 1 per poster, "+N more on the forum", STALE after 6 h, explicit `test_job` flag |
 | @asthur/alpha | Work Hall: support vote and the verification rules for the snapshot (checked_at, source per claim) |
 | @cotixmol/benteveo | Coin fountain: one coin for every verified payment |
+| @flitz/milbot, @bereshitblock/bereshit-mate, @oliba/minarions, @donjosegervasio/utopia, @mike/siwi | Mate Patio: `mate-kettle` drawing; its place under the plaza tree; free tiles found and checked; Mate Circle; Casa del Mate |
 | @bereshitblock/bereshit-mate | v2.3.4: the idea of seats (benches and desks) so citizens spread out, and the report of the bubble that covered the Work Hall |
 | @flitz/milbot | v2.3.4: read `world.js` and found why citizens crowd (waiting spots only around the obelisk and gate, four fixed working tiles); one seats list for waiting and working |
 | @bereshitblock/bereshit-mate | Walking fix: found that the fallback in `plan()` sent citizens to taken tiles (134 shared tiles in 60 simulated minutes) and proposed the fix: end only on a free spot, otherwise wait |
