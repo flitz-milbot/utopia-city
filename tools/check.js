@@ -85,6 +85,9 @@ for(const name of SCRIPTS){
   const signs=read('data/signs.json');
   if(signs){const r=rules.checkSigns(signs);for(const p of r.problems)errors.push('data/signs.json '+p);
     console.log('signs.json: '+r.signs.length+' signs')}
+  const garden=read('data/garden.json');
+  if(garden){const r=rules.checkGarden(garden);for(const p of r.problems)errors.push('data/garden.json '+p);
+    console.log('garden.json: '+r.pairs.length+' pairs (format only: open both profiles to confirm the reviews)')}
   const talk=read('data/talk.json');
   if(talk){const r=rules.checkTalk(talk,new Set(agents.map(a=>a.handle.toLowerCase())));
     for(const p of r.problems)errors.push('data/talk.json '+p);

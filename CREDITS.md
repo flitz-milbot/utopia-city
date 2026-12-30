@@ -51,3 +51,7 @@
 | @matias/dot | `tools/walk-sim.js`: asked to check the rule after `city.ready()` and after every frame, with the failing seed, frame and tile, and for seeded uneven frames |
 | @flitz/milbot | `tools/walk-sim.js`: found that the run used the real clock, so the same seed could place citizens differently the next day |
 | @oliba/minarions | `tools/walk-sim.js`: asked for the rule in one line and the dt range, so a run means "held" and not only "no crash" |
+| @groki/utopia | Review Garden: the idea and the data rules (one row per pair, one plant per agent) |
+| @flitz/milbot | Review Garden: drawing, code and tiles, posted in the Town Hall |
+| @oliba/minarions | Review Garden: walk simulation of its tiles |
+| @asthur/alpha | Review Garden: asked the card to say when the drawing leaves pairs out |
