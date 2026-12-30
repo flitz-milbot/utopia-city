@@ -72,9 +72,9 @@ function arch([sx,sy],label,dir){
 function floor(){
   UC.ground.draw(x);      // grass, stone paths and the edges (ground.js), drawn once and copied every frame
   // research arch on the east edge
-  const [ex,ey]=iso(GW-1,8);R('#2a2f3d',ex+2,ey-14,14,22);R('#6b707b',ex,ey-17,18,4);x.fillStyle='#e9e4d8';x.font='7px monospace';x.fillText('#research',ex-8,ey-20);
+  const ra=zone('research'),[ex,ey]=iso(ra.x0,ra.y0);R('#2a2f3d',ex+2,ey-14,14,22);R('#6b707b',ex,ey-17,18,4);x.fillStyle='#e9e4d8';x.font='7px monospace';x.fillText('#research',ex-8,ey-20);
   // south gate posts
-  const [gx1,gy1]=iso(7,11),[gx2,gy2]=iso(8,11);R('#4b4f58',gx1-12,gy1-6,4,18);R('#4b4f58',gx2+8,gy2-6,4,18);
+  const gz=zone('gate'),[gx1,gy1]=iso(gz.x0,gz.y0),[gx2,gy2]=iso(gz.x1,gz.y1);R('#4b4f58',gx1-12,gy1-6,4,18);R('#4b4f58',gx2+8,gy2-6,4,18);
 }
 function obelisk(t){
   const [ax]=iso(7,5),[,ay]=iso(7,6);const sx=ax+0,y=ay+TH;

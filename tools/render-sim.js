@@ -8,7 +8,8 @@
 //   - the page asks for a file outside the repo (anything but a relative path);
 //   - drawing calls Math.random (animations must come from the time only, so a frame is repeatable);
 //   - with reduced motion, two frames far apart in time are not drawn exactly the same (everything must stay still);
-//   - with motion on, the same moment drawn twice is not the same, or no two frames differ at all (nothing animates).
+//   - with motion on, the same moment drawn twice is not the same, or no two frames differ at all (nothing animates);
+//   - a module listed in modules/modules.json does not register, or is switched off while drawing.
 // The canvas has a fixed size (w.W x w.H) and CSS scales it, so the screen size does not change what is drawn here;
 // how it looks on a phone and on a desktop still needs a screenshot in a real browser.
 'use strict';
@@ -46,10 +47,13 @@ function load(reduce){
       setTimeout,Promise,JSON,Set,Map,Object,Array,Number,String,RegExp,Error,Date
     };
     page.window=page;vm.createContext(page);
-    for(const f of ['validate.js','world.js','ground.js','render.js','city.js'])vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),page,{filename:f});
+    for(const f of ['validate.js','world.js','registry.js','ground.js','render.js','city.js'])vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),page,{filename:f});
     const UC=page.UtopiaCity;
     UC.render.attach({getContext:()=>ctx(log),addEventListener(){}});
-    UC.world.load(()=>UC.city.load().then(()=>{UC.city.ready();
+    // modules: what the page's loader does, without a <script> tag (the files listed in modules/modules.json)
+    const modules=()=>{UC.registry.load(UC.city.modules);for(const id of UC.city.modules)
+      vm.runInContext(fs.readFileSync(path.join(root,'modules',id+'.js'),'utf8'),page,{filename:'modules/'+id+'.js'})};
+    UC.world.load(()=>UC.city.load().then(()=>{modules();UC.city.ready();
       done({UC,log,count:on=>{counting=on},randoms:()=>randoms})}),m=>{problems.push('world.js did not load: '+m);done(null)});
   });
 }
@@ -72,6 +76,7 @@ function frame(s,t,dt){s.log.length=0;s.UC.render.draw(t,view,dt);return s.log.j
     if(reduce&&seen.size>1)problems.push(name+': '+seen.size+' different pictures in '+frames+' frames, but everything should stay still');
     if(reduce&&frame(s,987654,1)!==first)problems.push(name+': a frame much later is not the same, but everything should stay still');
     if(!reduce&&seen.size<2)problems.push(name+': all '+frames+' frames are the same, nothing animates');
+    for(const id of s.UC.city.modules)if(!s.UC.registry.kind(id))problems.push(name+': module '+id+' did not register or was switched off');
     console.log(name+': '+frames+' frames drawn, '+seen.size+' different pictures with walking off, '+s.log.length+' drawing calls in the last one.');
   }
   for(const p of problems)console.log('error: '+p);

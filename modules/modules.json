@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "note": "Modules the page loads, in alphabetical order. Each id is modules/<id>.js and a building kind in buildings.json. See modules/README.md.",
+  "modules": [
+    "mate-kettle"
+  ]
+}

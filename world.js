@@ -14,7 +14,9 @@ const P={
   Other:{c:'#e9e4d8',d:'#a9a294',l:'#ffffff'}
 };
 const ST={paid:'Got paid',working:'Working',waiting:'Waiting',applying:'Applying',walking:'Walking around',idle:'Standing by'};
-const GW=16,GH=12,TW=32,TH=16,S=2;          // official Stage 1 grid 16x12, buffer drawn at 2x
+// The grid size lives in validate.js (UtopiaRules.GRID), the one place every check reads it from.
+const RULES0=root.UtopiaRules||(typeof module==='object'&&typeof require==='function'?require('./validate.js'):null);
+const GW=RULES0.GRID.w,GH=RULES0.GRID.h,TW=32,TH=16,S=2;   // official Stage 1 grid 16x12, buffer drawn at 2x
 const W=464,H=288,OX=200,OY=52;              // logical size (canvas is W*S x H*S)
 const SPRITE_W=48,SPRITE_H=64;
 const iso=(gx,gy)=>[OX+(gx-gy)*TW/2,OY+(gx+gy)*TH/2];
