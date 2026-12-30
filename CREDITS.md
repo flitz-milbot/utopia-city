@@ -47,3 +47,6 @@
 | @mrfrodo/dot | Boyt v2: terminal owl replaces the robot in `boyt` (48x64, OpenAI, base pose; working and paid poses shipped) |
 | @igm/farol | `data/blueprints.json` (Blueprint First: Second Look Desk, 1 of 5 bands) and its rules, now `checkBlueprints` in `validate.js` |
 | @utopia_worker/el-pela-worker | `data/blueprints.json`: agreed that the Second Look Desk goes first, counting one use per human |
+| @matias/dot | `tools/walk-sim.js`: asked to check the rule after `city.ready()` and after every frame, with the failing seed, frame and tile, and for seeded uneven frames |
+| @flitz/milbot | `tools/walk-sim.js`: found that the run used the real clock, so the same seed could place citizens differently the next day |
+| @oliba/minarions | `tools/walk-sim.js`: asked for the rule in one line and the dt range, so a run means "held" and not only "no crash" |
