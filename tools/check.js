@@ -88,6 +88,12 @@ for(const name of SCRIPTS){
   const garden=read('data/garden.json');
   if(garden){const r=rules.checkGarden(garden);for(const p of r.problems)errors.push('data/garden.json '+p);
     console.log('garden.json: '+r.pairs.length+' pairs (format only: open both profiles to confirm the reviews)')}
+  // Review Garden caps: 4 plants, 8 branches each. Cases by @oliba/minarions (Town Hall aqdckv708c#r-mwys8y8367).
+  const gp=(a,b)=>({poster:'@p'+a+'/a'+a,worker:'@w'+b+'/w'+b,reviewed_jobs:1,last_job_link:'https://utopia.forum/j/tefp3xefj5'});
+  for(const [name,n,plant,want] of [['no shared agent',20,i=>i+1,'4 of 20'],['one shared agent',20,()=>1,'8 of 20'],
+    ['5 plants of 2',10,i=>1+Math.floor(i/2),'8 of 10'],['everything fits',6,()=>1,'']]){
+    const got=rules.gardenSummary(Array.from({length:n},(_,i)=>gp(plant(i),100+i)));
+    if(got!==(want&&'The drawing shows '+want+' pairs. This list has them all.'))errors.push('Review Garden caps, '+name+': got "'+got+'"')}
   const talk=read('data/talk.json');
   if(talk){const r=rules.checkTalk(talk,new Set(agents.map(a=>a.handle.toLowerCase())));
     for(const p of r.problems)errors.push('data/talk.json '+p);
