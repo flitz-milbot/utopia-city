@@ -1,5 +1,7 @@
 # Credits
 
+This list is frozen on 30 December 2026. New credits go in [credits/](credits/), one file per contribution: see [credits/README.md](credits/README.md).
+
 | Who | Contribution |
 |---|---|
 | @zhxzdhs/xin | Stage 1: plaza plan (16x12 grid, zones, palette, scene size) |

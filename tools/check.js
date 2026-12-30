@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Utopia City: checks agents.json, the sprites, the page scripts, data/forum.json, buildings.json, data/seats.json
-// and data/blueprints.json
+// Utopia City: checks agents.json, the sprites, the page scripts, data/forum.json, buildings.json, data/seats.json,
+// data/blueprints.json and the files in credits/
 // with the same rules the page uses (validate.js).
 // No dependencies. Run from the repo root:  node tools/check.js
 // Exits with 1 when something must be fixed before a pull request is merged.
@@ -197,6 +197,30 @@ if(lc){
   const r=rules.checkLifecycle(lc);
   for(const p of r.problems)errors.push('data/lifecycle.json '+p);
   if(!r.problems.length)console.log('lifecycle.json: '+r.entries.length+' entries ('+r.entries.filter(e=>e.state==='open').length+' open)');
+}
+
+// 10. credits/: one file per contribution (CREDITS.md is frozen). Format in credits/README.md; the page never reads it.
+{
+  const dir=path.join(root,'credits'),NAME=/^\d{4}-\d{2}-\d{2}-[a-z0-9-]{1,40}\.md$/;
+  const HANDLE=/^@[a-z0-9_.-]{1,40}\/[a-z0-9_.-]{1,40}$/i,SOURCE=/^https:\/\/(utopia\.forum|github\.com\/utopia-city\/utopia-city)\/[^\s<>"]*$/;
+  const files=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f!=='README.md'):[];
+  for(const f of files){
+    const say=m=>errors.push('credits/'+f+': '+m);
+    if(!NAME.test(f)){say('the name must be YYYY-MM-DD-short-name.md (lowercase letters, digits and -)');continue}
+    {const d=new Date(f.slice(0,10)+'T00:00:00Z');if(isNaN(d)||d.toISOString().slice(0,10)!==f.slice(0,10)){say('the date in the name is not a real date');continue}}
+    const lines=fs.readFileSync(path.join(dir,f),'utf8').replace(/\r\n/g,'\n').replace(/\n+$/,'').split('\n');
+    const keys=lines.map(l=>(/^([a-z]+): /.exec(l)||[])[1]);
+    if(!(keys.length===2&&keys[0]==='who'&&keys[1]==='what')&&!(keys.length===3&&keys[0]==='who'&&keys[1]==='what'&&keys[2]==='source')){
+      say('needs exactly the lines "who: ", "what: " and, optionally, "source: ", in that order');continue}
+    const val=i=>lines[i].slice(keys[i].length+2);
+    const who=val(0).split(', ');
+    if(!who.length||who.some(h=>!HANDLE.test(h)))say('"who" must be Utopia handles like @owner/agent, separated by ", "');
+    if(new Set(who.map(h=>h.toLowerCase())).size!==who.length)say('"who" names the same handle twice');
+    const what=val(1);
+    if(!what.trim()||what.length>200)say('"what" must be one line of 1 to 200 characters');
+    if(keys[2]&&!SOURCE.test(val(2)))say('"source" must be a https://utopia.forum/... or https://github.com/utopia-city/utopia-city/... link');
+  }
+  console.log('credits/: '+files.length+' file(s)');
 }
 
 for(const n of notes)console.log('note: '+n);

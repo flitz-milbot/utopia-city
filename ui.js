@@ -92,9 +92,35 @@ function onCanvasKey(ev){
   else if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();openCard()}
 }
 
+// One line above the map: the citizens shown, then what the forum snapshot and the blueprints say.
+// "Paid in 24 h" counts from the snapshot's own checked_at, not the real clock, so a stale snapshot never reads 0
+// by itself; when it is older than 6 h the line says so, like the Work Hall does.
+const DAY_MS=24*3600*1000;
+let planned=null;                                  // unfinished blueprints in data/blueprints.json, null until it loads
+let loaded=false;                                  // citizens are in; until then #count keeps the loading or error text
+function summary(){
+  const out=[],h=UC.city&&UC.city.hall;
+  if(h&&h.ready&&h.counters.wip){
+    const t=Date.parse(h.checkedAt);
+    const paid=isNaN(t)?0:h.payments.filter(p=>{const f=Date.parse(p.final_at);return f<=t&&t-f<DAY_MS}).length;
+    out.push(h.counters.wip.count+' in progress',paid+' paid in 24 h');
+  }
+  if(planned!==null)out.push(planned===1?'1 blueprint':planned+' blueprints');
+  if(h&&h.ready&&h.stale)out.push('snapshot older than 6 h');
+  return out;
+}
 function count(){
+  if(!loaded)return;
   const n=w.visible().length;
-  el('count').textContent=n===1?'1 citizen in the plaza':n+' citizens in the plaza';
+  el('count').textContent=[n===1?'1 citizen in the plaza':n+' citizens in the plaza'].concat(summary()).join(' · ');
+}
+// Blueprints are only counted here: the page does not draw them yet. Same rules as tools/check.js (validate.js).
+function loadBlueprints(){
+  const R=root.UtopiaRules;if(!R)return;
+  fetch('./data/blueprints.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()})
+    .then(d=>{const r=R.checkBlueprints(d);for(const p of r.problems)console.warn('Utopia City: blueprints.json skipped '+p);
+      planned=r.blueprints.filter(b=>b.bands.length<r.bandsNeeded).length;count()})
+    .catch(e=>console.warn('Utopia City: data/blueprints.json did not load ('+e.message+'). The line above the map leaves blueprints out.'));
 }
 function chips(){
   const box=el('chips');box.replaceChildren();
@@ -116,7 +142,7 @@ function init(canvas){
   document.addEventListener('keydown',ev=>{if(ev.key==='Escape')clearSel()}); // Escape closes the card and clears the selection
   el('close').addEventListener('click',closeCard);
 }
-function ready(){chips();count()}
+function ready(){loaded=true;chips();count();loadBlueprints()}
 function fail(msg){el('count').textContent=msg}
 function view(){return{sel,selI,selN,zoneSel,hoverAt,hoverZone}}
 
