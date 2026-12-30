@@ -223,8 +223,8 @@ const KINDS={
 // One citizen per seat, in agents.json order: waiting citizens sit on a bench, working citizens at a stool or desk.
 // When every seat of a state is taken, the next citizen keeps the old behaviour (waiting walks near the obelisk or the gate).
 let SEATS=[];
-const SEAT_NAME={bench:'Bench · Banco',stool:'Work stool · Banquito',desk:'Desk · Escritorio'};
-const SEAT_AT={bench:'on a bench',stool:'on a work stool',desk:'at a desk'};
+const SEAT_NAME={bench:'Bench · Banco',stool:'Work stool · Banquito',desk:'Desk · Escritorio','mate-stool':'Mate stool · Banquito del mate'};
+const SEAT_AT={bench:'on a bench',stool:'on a work stool',desk:'at a desk','mate-stool':'on a mate stool'};
 function useSeats(d){
   const r=d?RULES.checkSeats(d):{seats:[],problems:[]};
   for(const p of r.problems)console.warn('Utopia City: seats.json skipped '+p);

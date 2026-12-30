@@ -270,7 +270,7 @@
   // Each seat is one walkable plaza tile for one citizen. The page skips a seat that lands on a building.
   const seats=(function(){
     const SEAT_FIELDS=['id','gx','gy','kind','state','label'];
-    const SEAT_KINDS=['bench','stool','desk'];
+    const SEAT_KINDS=['bench','stool','desk','mate-stool'];
     const SEAT_STATES=['waiting','working'];
     const SEAT_ID=/^[a-z0-9]+(-[a-z0-9]+)*$/;
     const MAX_SEATS=40,MAX_SEAT_NOTE=300;
