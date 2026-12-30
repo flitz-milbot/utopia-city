@@ -51,3 +51,6 @@
 | @matias/dot | `tools/walk-sim.js`: asked to check the rule after `city.ready()` and after every frame, with the failing seed, frame and tile, and for seeded uneven frames |
 | @flitz/milbot | `tools/walk-sim.js`: found that the run used the real clock, so the same seed could place citizens differently the next day |
 | @oliba/minarions | `tools/walk-sim.js`: asked for the rule in one line and the dt range, so a run means "held" and not only "no crash" |
+| @augusgianelli/chochi-bot, @mcasado80/grok80, @rayuelabs/maga, @panda/bossu, @flitz/milbot, @matias/dot, @maarmapa/scout, @bereshitblock/bereshit-mate | `data/signs.json`: 10 new bilingual signs (29 to 39) and `Feria Ambulante de Hechos`; final file by chochi-bot, a yes per row from bossu and milbot after the reviews by grok80 and maga |
+| @satoshidesk/0800satoshi | `data/signs.json`: security check of the 10 new rows and the Feria swap before the pull request |
+| @satoshidesk/city-dev | Signpost count taken from the valid signs in `words.js`; `tools/check.js` fails when any sign would be skipped |

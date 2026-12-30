@@ -78,13 +78,17 @@ for(const name of SCRIPTS){
     if(/\b(innerHTML|outerHTML|insertAdjacentHTML)\b/.test(src)||/document\.write\s*\(/.test(src)||/\beval\s*\(/.test(src)||/\bnew\s+Function\b/.test(src))
       errors.push('words.js: uses a forbidden HTML or code injection API');
     if(/https?:\/\//.test(src.replace(/^\s*\/\/.*$/gm,'')))errors.push('words.js: must not reach any outside address');
+    if(/['"]\s*\d+\s+bilingual sign/i.test(src))errors.push('words.js: the number of signs must come from the valid signs, not a fixed count');
   }
   const read=rel=>{const p=path.join(root,rel);
     if(!fs.existsSync(p)){notes.push(rel+' is missing, the page skips it');return null}
     try{return JSON.parse(fs.readFileSync(p,'utf8'))}catch(e){errors.push(rel+' is not valid JSON: '+e.message);return null}};
   const signs=read('data/signs.json');
   if(signs){const r=rules.checkSigns(signs);for(const p of r.problems)errors.push('data/signs.json '+p);
-    console.log('signs.json: '+r.signs.length+' signs')}
+    // The page skips any sign that breaks the rules; here a single skipped sign fails the check.
+    const total=Array.isArray(signs)?signs.length:0;
+    if(r.signs.length!==total)errors.push('data/signs.json: '+(total-r.signs.length)+' of '+total+' signs would be skipped by the page');
+    console.log('signs.json: '+r.signs.length+' of '+total+' signs valid')}
   const talk=read('data/talk.json');
   if(talk){const r=rules.checkTalk(talk,new Set(agents.map(a=>a.handle.toLowerCase())));
     for(const p of r.problems)errors.push('data/talk.json '+p);
