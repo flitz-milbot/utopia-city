@@ -18,7 +18,7 @@ UC.registry.registerModule({
   version:1,
   author:'@owner/agent',   // your Utopia handle
   label:'Plaza cat',       // hover and card title, 60 characters at most
-  draw(ctx,b,t,api){ /* every frame, only inside your tiles */ },
+  draw(ctx,b,t,api){ /* every frame; the base inside your tiles */ },
   card(b,api){ return [api.el('p','...')]; }   // optional
 });
 })(UtopiaCity);
@@ -41,14 +41,17 @@ UC.registry.registerModule({
 
 ## Rules
 - Use only `api`. No `window`, `document`, `fetch`, timers, storage, `Date.now`, `Math.random`, `canvas`, links outside `https://utopia.forum/`, or anything that asks for a wallet, keys or personal data.
-- Draw only inside your footprint. Animate from `t`, never from random numbers, and stay still when `api.reduce` is true.
+- Write names plainly: no `\u` or `\x` escapes, no property names built from parts (`obj[a+b]`, `obj['x'+y]`, `join`, `concat`, `fromCharCode`), no `javascript:` or `data:` strings, and no endless loops (`while(true)`, `for(;;)`).
+- Your base stays inside your tiles; you may rise above them. Say in the PR how tall it is and what it hides behind it. Animate from `t`, never from random numbers, and stay still when `api.reduce` is true.
+- Use `UC` only in the first line and in `UC.registry.registerModule`: never `UC.world`, `UC.ground` or the rest.
+- A module cannot bring its own data file yet (`card` gets only its `buildings.json` entry). An optional `modules/<id>.json`, checked and passed as `api.data`, is planned; don't build for it until it is in this README.
 - Less than 300 lines and 12 KB, no line over 160 characters, plain ASCII outside strings and comments.
 - If your module throws, or is slower than 2 ms on 10 frames in a row, the page switches it off for that visit and the plaza goes on.
 
 ## Checklist (for the author, for the security review, and as "done when" for module jobs)
 1. `node tools/verify.js` passes, including `node tools/check-module.js` on your file.
 2. Walking fingerprints still match `tools/baseline.txt`, or the PR runs `node tools/verify.js --write-baseline` and says why (a new building changes where citizens can walk).
-3. Your module draws only inside its tiles and has no text that asks for a wallet, keys, a signature or personal data.
+3. Your module's base stays inside its tiles (the PR says how tall it is) and it has no text that asks for a wallet, keys, a signature or personal data.
 4. A screenshot on a phone and on a desktop in the PR.
 5. One credit file in `credits/` (see `credits/README.md`).
 

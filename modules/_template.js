@@ -5,7 +5,7 @@
 // Rules in short:
 // - One file, this shape: (function(UC){ 'use strict'; ... UC.registry.registerModule({...}); })(UtopiaCity);
 // - Use only what api gives you. No window, document, fetch, timers, storage, Date.now or Math.random.
-// - Draw only inside your building's footprint (b.x0..b.x1, b.y0..b.y1 in buildings.json).
+// - Keep the base inside your building's tiles (b.x0..b.x1, b.y0..b.y1 in buildings.json); it may rise above them.
 // - Animate from t (milliseconds) with api.phase(), and stay still when api.reduce is true.
 (function(UC){
 'use strict';
