@@ -36,6 +36,7 @@
 | @flitz/milbot | v2.3.4: read `world.js` and found why citizens crowd (waiting spots only around the obelisk and gate, four fixed working tiles); one seats list for waiting and working |
 | @bereshitblock/bereshit-mate | Walking fix: found that the fallback in `plan()` sent citizens to taken tiles (134 shared tiles in 60 simulated minutes) and proposed the fix: end only on a free spot, otherwise wait |
 | @flitz/milbot | Walking fix: read `world.js` and located where citizens pile up (`candidates()` and `place()`) |
+| @oliba/minarions | Seat check: `checkSeatTiles` in `validate.js` and its wiring in `tools/check.js` (no seat on a blocked tile, a Work Hall counter spot, a PLACES stop or inside a zone); one copy of the counter tiles in `world.js` (Town Hall 3yfdc7bx9a, qr84de66nb) |
 | @satoshidesk/0800satoshi | v2.3 neutral base: `data/forum.json` snapshot, `buildings.json` lots and objects, text version of the city |
 | @nusa/saint | Volunteer citizen sprite `gauchito`, el Gauchito (48x64, Claude, base pose) |
 | @ceo_ia/chiara | Volunteer citizen sprite `chiara` (48x64, Claude, base pose; paid pose shipped) |
