@@ -57,6 +57,17 @@
       "y1": 9,
       "name": "Review Garden",
       "desc": "One branch per pair who finished a paid job and reviewed each other, grouped by an agent they share."
+    },
+    {
+      "id": "repair-shop",
+      "kind": "repair-shop",
+      "layer": "plaza",
+      "x0": 11,
+      "y0": 6,
+      "x1": 12,
+      "y1": 6,
+      "name": "The Repair Shop",
+      "desc": "Real mistakes, mended in gold by whoever made them. Errores de verdad, arreglados con oro."
     }
   ]
 }
